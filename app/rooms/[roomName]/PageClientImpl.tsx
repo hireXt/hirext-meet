@@ -28,14 +28,15 @@ export function PageClientImpl(props: {
   const [preAcquiredTracks, setPreAcquiredTracks] = React.useState<Awaited<ReturnType<typeof createLocalTracks>> | undefined>(
     undefined,
   );
-  const [continueWithoutMedia, setContinueWithoutMedia] = React.useState(false);
+  // An interview is a camera conversation: both devices start on, and the
+  // submit handler below refuses to mint a token unless both are live.
   const preJoinDefaults = React.useMemo(() => {
     return {
       username: '',
-      videoEnabled: !continueWithoutMedia,
-      audioEnabled: !continueWithoutMedia,
+      videoEnabled: true,
+      audioEnabled: true,
     };
-  }, [continueWithoutMedia]);
+  }, []);
   const [connectionDetails, setConnectionDetails] = React.useState<ConnectionDetails | undefined>(
     undefined,
   );
@@ -77,6 +78,24 @@ React.useEffect(() => {
       // left "camera ON, tile black" on multi-device Macs.
       type JoinTracks = Awaited<ReturnType<typeof createLocalTracks>>;
       const tracks = (values as unknown as { joinTracks?: JoinTracks }).joinTracks;
+      // The lobby lets a candidate switch either device off before joining, and
+      // the guest link allows joining with nothing. An interview requires both,
+      // so this is where the rule is enforced — no token is minted otherwise.
+      if (!values.videoEnabled || !values.audioEnabled) {
+        const err = new Error(
+          !values.videoEnabled && !values.audioEnabled
+            ? 'Camera and microphone are both required for this interview. Turn them on to join.'
+            : !values.videoEnabled
+              ? 'Camera is required for this interview. Turn it on to join.'
+              : 'Microphone is required for this interview. Turn it on to join.',
+        );
+        console.error(err);
+        setMintError(err);
+        setMintState('failed');
+        toast.error(err.message);
+        return;
+      }
+
       const needsTracks = values.audioEnabled || values.videoEnabled;
       if (needsTracks && !tracks?.length) {
         const err = new Error('Camera/mic setup did not complete. Please click Join again.');
@@ -113,26 +132,6 @@ React.useEffect(() => {
     console.error(e);
     toast.error(e.message);
   }, []);
-
-  const handleContinueWithoutMedia = React.useCallback(() => {
-    setContinueWithoutMedia(true);
-  }, []);
-
-  const joinWithoutMedia = React.useCallback(
-    (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      const formData = new FormData(e.currentTarget);
-      const username = String(formData.get('username') || '').trim();
-      handlePreJoinSubmit({
-        username,
-        videoEnabled: false,
-        audioEnabled: false,
-        videoDeviceId: '',
-        audioDeviceId: '',
-      });
-    },
-    [handlePreJoinSubmit],
-  );
 
   const retryMint = React.useCallback(() => {
     setMintState('idle');
@@ -209,31 +208,13 @@ React.useEffect(() => {
               </button>
             </div>
           </div>
-        ) : continueWithoutMedia ? (
-          <form onSubmit={joinWithoutMedia} className="ail-gate-card ail-join-without-media">
-            <h1 className="ail-gate-title">Join without camera/mic</h1>
-            <p className="ail-gate-sub">
-              You can watch, share your screen, and chat. Add a camera and mic anytime.
-            </p>
-            <input
-              name="username"
-              required
-              placeholder="Your name"
-              aria-label="Your name"
-              className="ail-gate-input"
-            />
-            <button type="submit" className="ail-gate-primary">
-              Join meeting
-            </button>
-          </form>
         ) : (
           <GoogleMeetGreenRoom
             roomName={props.roomName}
             defaultUsername=""
-            defaultVideoEnabled={!continueWithoutMedia}
-            defaultAudioEnabled={!continueWithoutMedia}
+            defaultVideoEnabled
+            defaultAudioEnabled
             onSubmit={handlePreJoinSubmit}
-            onContinueWithoutMedia={handleContinueWithoutMedia}
           />
         )}
       </main>

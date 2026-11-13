@@ -130,7 +130,11 @@ const style: Record<string, React.CSSProperties> = {
 
 export function MediaDeviceGuard(props: {
   children: React.ReactNode;
-  onContinueWithoutMedia: () => void;
+  /**
+   * Omit to make the guard hard: a room that needs a camera and a microphone
+   * offers Retry and nothing else.
+   */
+  onContinueWithoutMedia?: () => void;
 }) {
   const [availability, setAvailability] = React.useState<MediaAvailability>({
     checking: true,
@@ -182,7 +186,7 @@ export function MediaDeviceGuard(props: {
         <p style={style.body}>
           {availability.permissionDenied
             ? 'Your browser has blocked access to your camera and/or microphone. Allow access in your browser settings and try again.'
-            : `We couldn't detect ${missingCamera && missingMicrophone ? 'a camera or microphone' : missingCamera ? 'a camera' : 'a microphone'} on this device. You can still join to watch, share your screen, and chat.`}
+            : `We couldn't detect ${missingCamera && missingMicrophone ? 'a camera or microphone' : missingCamera ? 'a camera' : 'a microphone'} on this device. An interview needs both a working camera and a microphone, so this room cannot be joined until they are available.`}
         </p>
         <ul style={style.list}>
           <li>Check that a camera/microphone is connected and turned on.</li>
@@ -193,9 +197,11 @@ export function MediaDeviceGuard(props: {
           <button style={style.ghostBtn} onClick={refresh} disabled={availability.checking}>
             {availability.checking ? 'Checking…' : 'Retry'}
           </button>
-          <button style={style.primaryBtn} onClick={props.onContinueWithoutMedia}>
-            Continue without camera/mic
-          </button>
+          {props.onContinueWithoutMedia && (
+            <button style={style.primaryBtn} onClick={props.onContinueWithoutMedia}>
+              Continue without camera/mic
+            </button>
+          )}
         </div>
       </div>
     </div>
