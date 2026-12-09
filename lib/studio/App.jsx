@@ -64,6 +64,29 @@ const INTERVIEW_CONTEXT = {
     : (RUNTIME_INTERVIEW_CONTEXT.requiredSkills || []),
 };
 
+// A new main-app hand-off means a NEW interview. The studio otherwise restores
+// its previous (often completed) session from localStorage on mount and jumps
+// straight to the report card. Drop the stale session when the hand-off changes;
+// a reload of the SAME interview keeps the hand-off id and resumes normally.
+if (typeof window !== 'undefined' && INTERVIEW_CONTEXT.sessionId) {
+  try {
+    const HANDOFF_KEY = 'hirext-interview-handoff';
+    const previousHandoff = window.localStorage.getItem(HANDOFF_KEY);
+    if (previousHandoff && previousHandoff !== INTERVIEW_CONTEXT.sessionId) {
+      [
+        'hirext-interview-session',
+        'hirext-interview-candidate',
+        'hirext-interview-mode',
+        'hirext-interview-thread',
+        'hirext-jd-flow',
+      ].forEach((key) => window.localStorage.removeItem(key));
+    }
+    window.localStorage.setItem(HANDOFF_KEY, INTERVIEW_CONTEXT.sessionId);
+  } catch {
+    /* storage unavailable — ignore */
+  }
+}
+
 const STATUS_LABELS = {
   NOT_STARTED: 'Ready',
   THEORETICAL: 'Interview in progress',
