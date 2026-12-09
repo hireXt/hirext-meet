@@ -495,11 +495,29 @@ export default function App({ initialFlow = 'demo' } = {}) {
       .catch(() => {});
   }, [reportCard, reportComplete, recordingUrl, hxtMainSessionId, messages]);
 
-  // The candidate's report lives in the main hireXt app; a "View report on
-  // HireXt" button on the report page links there (see report-page-actions).
+  // The candidate's report lives in the main hireXt app. Once the interview
+  // concludes we send them there automatically (with a short countdown so the
+  // write-back can land first); the button stays as a manual fallback.
   const hxtReportUrl = hxtMainSessionId
     ? `${HIREXT_APP_URL}/mock-interviews/result/${hxtMainSessionId}`
     : null;
+
+  const [redirectIn, setRedirectIn] = useState(0);
+  useEffect(() => {
+    if (!reportComplete || !hxtReportUrl) return undefined;
+    // Give the write-back + report generation a moment, then count down.
+    let remaining = 8;
+    setRedirectIn(remaining);
+    const tick = setInterval(() => {
+      remaining -= 1;
+      setRedirectIn(remaining > 0 ? remaining : 0);
+      if (remaining <= 0) {
+        clearInterval(tick);
+        window.location.assign(hxtReportUrl);
+      }
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [reportComplete, hxtReportUrl]);
 
   const handleStartInterview = useCallback(async (modeId) => {
     setStartingInterview(true);
@@ -814,7 +832,9 @@ export default function App({ initialFlow = 'demo' } = {}) {
             <h1>{reportComplete ? 'Your final report' : 'Wrapping up your interview'}</h1>
             <p>
               {reportComplete
-                ? 'The interview has ended. Your report card will appear here as soon as it is ready.'
+                ? (hxtReportUrl
+                  ? `Opening your report on hireXt${redirectIn > 0 ? ` in ${redirectIn}s` : '…'}`
+                  : 'The interview has ended. Your report is being prepared.')
                 : 'Saving the session and preparing the report card. Keep this page open; it will update automatically.'}
             </p>
           </div>
