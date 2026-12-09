@@ -439,35 +439,52 @@ export default function App({ initialFlow = 'demo' } = {}) {
   // is sent once. No-op when the studio wasn't launched via a hand-off.
   const studioWriteBackRef = useRef({ result: false, recording: false });
   const hxtMainSessionId = INTERVIEW_CONTEXT.sessionId || '';
+  // Build the transcript once; it is what the main app needs to generate the
+  // real report even when the report-card service failed.
+  const buildTranscript = () => (Array.isArray(messages) ? messages : [])
+    .filter(
+      (message) =>
+        message
+        && (message.role === 'user' || message.role === 'assistant')
+        && String(message.content ?? '').trim(),
+    )
+    .map((message) => ({ role: message.role, content: String(message.content).trim() }));
+  // Never let a missing report card block the write-back: the main app runs its
+  // own LLM over the transcript, so a minimal card is enough.
+  const fallbackReportCard = () => {
+    const transcript = buildTranscript();
+    const assistantLines = transcript.filter((m) => m.role === 'assistant').map((m) => m.content);
+    return {
+      overall_summary: assistantLines.slice(-3).join(' ') || 'Interview completed.',
+      strengths: [],
+      areas_to_improve: [],
+      recommendation: '',
+      questions_asked: [],
+    };
+  };
   useEffect(() => {
     if (!hxtMainSessionId) return;
+    // Send the report as soon as the interview ends, whether or not the
+    // report-card service answered.
+    const readyResult = reportComplete
+      ? (reportCard || fallbackReportCard())
+      : null;
     const due = {
-      result: Boolean(reportCard) && !studioWriteBackRef.current.result,
+      result: Boolean(readyResult) && !studioWriteBackRef.current.result,
       recording: Boolean(recordingUrl) && !studioWriteBackRef.current.recording,
     };
     if (!due.result && !due.recording) return;
     const body = { sessionId: hxtMainSessionId };
     if (due.result) {
-      body.result = reportCard;
-      // The report card itself carries only the questions, not the exchange, so
-      // send the candidate transcript too — the main app stores it as
-      // result.conversationHistory and renders it on the report.
-      body.transcript = (Array.isArray(messages) ? messages : [])
-        .filter(
-          (message) =>
-            message &&
-            (message.role === 'user' || message.role === 'assistant') &&
-            String(message.content ?? '').trim(),
-        )
-        .map((message) => ({
-          role: message.role,
-          content: String(message.content).trim(),
-        }));
+      body.result = readyResult;
+      body.transcript = buildTranscript();
     }
     if (due.recording) body.recordingUrl = recordingUrl;
+    // keepalive lets the request finish even if the tab navigates away.
     fetch(`${AGUI_URL.replace(/\/$/, '')}/api/studio/complete`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
       body: JSON.stringify(body),
     })
       .then((response) => {
@@ -476,7 +493,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
         if (due.recording) studioWriteBackRef.current.recording = true;
       })
       .catch(() => {});
-  }, [reportCard, recordingUrl, hxtMainSessionId, messages]);
+  }, [reportCard, reportComplete, recordingUrl, hxtMainSessionId, messages]);
 
   // The candidate's report lives in the main hireXt app; a "View report on
   // HireXt" button on the report page links there (see report-page-actions).
@@ -581,7 +598,8 @@ export default function App({ initialFlow = 'demo' } = {}) {
   // Interviews only live on hirext.in now, so "leave" returns the candidate to
   // the main app instead of a standalone studio landing / mode picker.
   const handleExitToInterviewModes = useCallback(async () => {
-    await stopAndUpload().catch((error) => {
+    // Never block navigation on the upload: kick it off (best effort) and leave.
+    void stopAndUpload().catch((error) => {
       console.error('Recording upload before exit failed:', error);
     });
     await exitInterview();
@@ -593,17 +611,17 @@ export default function App({ initialFlow = 'demo' } = {}) {
 
   const handleEndInterview = useCallback(async () => {
     setEndingInterview(true);
+    // Stop + upload in the background; the report must not wait on the video.
+    void stopAndUpload().catch((error) => {
+      console.error('Recording upload before end failed:', error);
+    });
+    disableMicrophone();
+    disableCamera();
+    void stopScreenShare().catch(() => {});
     try {
-      await stopAndUpload().catch((error) => {
-        console.error('Recording upload before end failed:', error);
-      });
-      disableMicrophone();
-      disableCamera();
-      await stopScreenShare().catch((error) => {
-        console.error('Screen share cleanup before end failed:', error);
-      });
-    } finally {
       await endInterview();
+    } finally {
+      // endingInterview drives the report phase; keep it true until unmount.
     }
   }, [disableCamera, disableMicrophone, endInterview, stopAndUpload, stopScreenShare]);
 
@@ -620,9 +638,11 @@ export default function App({ initialFlow = 'demo' } = {}) {
     }
   }, [codingMode, currentQuestion?.question_id, interviewActive, startTimers, stopTimers]);
 
-  const designRoundActive = Boolean(systemDesign.active);
-  const workspaceRoundActive = Boolean(codingMode || designRoundActive);
-  const showWorkspaceSplit = workspaceRoundActive && !chatMinimized;
+  // The coding editor and whiteboard are removed — the room (video + transcript)
+  // is the only view, so the transcript never collapses.
+  const designRoundActive = false;
+  const workspaceRoundActive = false;
+  const showWorkspaceSplit = false;
 
   useEffect(() => {
     if (workspaceRoundActive) {
@@ -989,12 +1009,11 @@ export default function App({ initialFlow = 'demo' } = {}) {
         </details>
       )}
       <main
-        className={`split-container ${workspaceRoundActive ? 'workspace-focused' : 'chat-only'} ${chatMinimized ? 'chat-minimized' : ''} ${showWorkspaceSplit ? 'has-editor' : ''}`}
-        style={{ '--editor-width': `${editorWidth}%` }}
+        className={`split-container chat-only ${chatMinimized ? 'chat-minimized' : ''}`}
       >
-        {/* Default room: the candidate's video is the stage. The code editor or
-            whiteboard only replaces the stage when the agent opens them. */}
-        {!workspaceRoundActive && (
+        {/* Room only: the video preview on the right, transcript on the left.
+            The coding editor and whiteboard are removed. */}
+        {true && (
           <section className="stage stage-room" aria-label="Video preview">
             <div className="tile tile-self">
               {cameraEnabled && cameraStream ? (
@@ -1014,82 +1033,6 @@ export default function App({ initialFlow = 'demo' } = {}) {
           </section>
         )}
 
-        {systemDesign.active && (
-          <StudioErrorBoundary
-            fallback={(error) => (
-              <section className="editor-panel" aria-label="System design workspace">
-                <div className="panel-header">
-                  <div className="panel-title"><strong>System design</strong></div>
-                </div>
-                <p style={{ padding: 16, color: '#5f6368', fontSize: 14 }}>
-                  The whiteboard could not load ({String(error?.message || error)}). Continue by voice.
-                </p>
-              </section>
-            )}
-          >
-            <SystemDesignWorkspace
-              key={systemDesign.questionId || 'system-design-workspace'}
-              design={systemDesign}
-              hidden={!isSystemDesign}
-              onSceneChange={setDiagramScene}
-              onComplete={requestSystemDesignReview}
-              onError={(message) => console.error('System-design workspace:', message)}
-            />
-          </StudioErrorBoundary>
-        )}
-
-        {codingMode && !isSystemDesign && (
-          <StudioErrorBoundary
-            fallback={(error) => (
-              <section className="editor-panel" aria-label="Coding workspace">
-                <div className="panel-header">
-                  <div className="panel-title"><strong>Code workspace</strong></div>
-                </div>
-                <p style={{ padding: 16, color: '#5f6368', fontSize: 14 }}>
-                  The code editor could not load ({String(error?.message || error)}). Answer by voice — the interviewer can still continue.
-                </p>
-              </section>
-            )}
-          >
-          <section className="editor-panel" aria-label="Coding workspace">
-            {/* One slim task line — the full question is already spoken and in
-                the transcript, so no big problem box. */}
-            <div className="code-task-strip">
-              <span className="code-task-text" title={editorTask || currentQuestion?.question_text || ''}>
-                {editorTask || currentQuestion?.question_text || 'Coding task'}
-              </span>
-              <button
-                className="code-submit"
-                onClick={handleReviewClick}
-                disabled={!editorCode.trim() || conversationBusy}
-              >
-                Submit
-              </button>
-            </div>
-
-            <div className="editor-wrapper">
-              <MonacoEditor
-                key={currentQuestion?.question_id || 'coding-editor'}
-                value={editorCode}
-                onChange={handleEditorChange}
-                language={editorLanguage}
-                onLanguageChange={handleLanguageChange}
-                question=""
-                questionId={currentQuestion?.question_id || null}
-                lockedLanguage
-              />
-            </div>
-          </section>
-          </StudioErrorBoundary>
-        )}
-
-        {showWorkspaceSplit && (
-          <SplitPane
-            value={editorWidth}
-            onResize={setEditorWidth}
-            label={`Resize ${workspaceName} and interview panels`}
-          />
-        )}
 
         <section
           className={`chat-panel ${chatMinimized ? 'is-minimized' : ''}`}
