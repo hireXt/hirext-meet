@@ -793,56 +793,48 @@ body {
   }
 }
 
-/* ------------------------------------------------- workspace (compact) ---- */
-/* The coding/whiteboard round is information-dense; keep the chrome tight so
-   the editor itself gets the space. */
-.split-container .editor-panel .panel-header {
-  min-height: 44px;
-  padding: 8px 14px;
+/* ------------------------------------------------- workspace (minimal) ---- */
+.code-task-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: #f7faf6;
 }
 
-.split-container .editor-panel .panel-title strong {
-  font-size: 0.9rem;
-}
-
-.split-container .editor-panel .panel-title small {
-  font-size: 0.62rem;
-}
-
-.split-container .problem-panel {
-  max-height: 108px;
-  padding: 10px 14px;
-}
-
-.split-container .problem-description {
-  font-size: 0.8rem;
-  line-height: 1.45;
-}
-
-.split-container .monaco-shell .language-selector {
-  min-height: 34px;
-  flex: 0 0 34px;
-  padding: 0 12px;
-  gap: 6px;
-  background: transparent;
-}
-
-.language-locked {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+.code-task-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-soft);
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
 }
 
-.split-container .review-bar {
-  min-height: 44px;
-  flex: 0 0 44px;
-  padding: 0 12px;
+.code-submit {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 7px;
+  background: var(--mx-blue);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.split-container .review-bar p {
-  font-size: 0.62rem;
+.code-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.split-container .editor-panel .monaco-shell {
+  height: 100%;
 }
 
 /* -------------------------------------------------------------- responsive */

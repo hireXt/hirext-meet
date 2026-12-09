@@ -1083,56 +1083,20 @@ export default function App({ initialFlow = 'demo' } = {}) {
             )}
           >
           <section className="editor-panel" aria-label="Coding workspace">
-            <div className="panel-header">
-              <div className="panel-title">
-                <span className="panel-icon"><Code size={15} /></span>
-                <span>
-                  <strong>Code workspace</strong>
-                  <small>
-                    {currentQuestion?.mode === 'DEBUG_CODE' ? 'debug exercise' : 'write code'}
-                    {' · '}
-                    {editorLanguage}
-                  </small>
-                </span>
-              </div>
-              {currentQuestion && (
-                <div className="question-meta">
-                  {currentQuestion.mode && (
-                    <span>{currentQuestion.mode === 'DEBUG_CODE' ? 'debug' : 'write'}</span>
-                  )}
-                  {currentQuestion.concept && <span>{currentQuestion.concept}</span>}
-                  {currentQuestion.difficulty && <span>{currentQuestion.difficulty}</span>}
-                </div>
-              )}
+            {/* One slim task line — the full question is already spoken and in
+                the transcript, so no big problem box. */}
+            <div className="code-task-strip">
+              <span className="code-task-text" title={editorTask || currentQuestion?.question_text || ''}>
+                {editorTask || currentQuestion?.question_text || 'Coding task'}
+              </span>
+              <button
+                className="code-submit"
+                onClick={handleReviewClick}
+                disabled={!editorCode.trim() || conversationBusy}
+              >
+                Submit
+              </button>
             </div>
-
-            {(editorTask || currentQuestion) && (
-              <section className="problem-panel" aria-labelledby="current-task-title">
-                <div className="problem-marker" aria-hidden="true">
-                  <AlertCircle size={15} />
-                </div>
-                <div>
-                  <p className="eyebrow" id="current-task-title">
-                    {currentQuestion?.mode === 'DEBUG_CODE' ? 'Debugging task' : 'Coding task'}
-                  </p>
-                  {currentQuestion?.title && (
-                    <p className="problem-title">{currentQuestion.title}</p>
-                  )}
-                  <p className="problem-description">
-                    {editorTask || currentQuestion?.question_text}
-                  </p>
-                  {currentQuestion?.test_cases?.length > 0 && (
-                    <div className="problem-tests" aria-label="Example test cases">
-                      {currentQuestion.test_cases.slice(0, 3).map((testCase, index) => (
-                        <code key={`${currentQuestion.question_id}-test-${index}`}>
-                          {typeof testCase === 'string' ? testCase : JSON.stringify(testCase)}
-                        </code>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
 
             <div className="editor-wrapper">
               <MonacoEditor
@@ -1141,21 +1105,10 @@ export default function App({ initialFlow = 'demo' } = {}) {
                 onChange={handleEditorChange}
                 language={editorLanguage}
                 onLanguageChange={handleLanguageChange}
-                question={currentQuestion?.question_text || editorTask}
+                question=""
                 questionId={currentQuestion?.question_id || null}
                 lockedLanguage
               />
-              <div className="review-bar">
-                <p><i /> Latest editor state will be reviewed</p>
-                <button
-                  className="review-button"
-                  onClick={handleReviewClick}
-                  disabled={!editorCode.trim() || conversationBusy}
-                >
-                  <CheckCircle size={14} />
-                  <span>Submit for review</span>
-                </button>
-              </div>
             </div>
           </section>
           </StudioErrorBoundary>

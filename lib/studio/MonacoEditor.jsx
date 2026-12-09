@@ -164,27 +164,21 @@ export default function MonacoEditorComponent({
 
   return (
     <div className="monaco-shell" style={{ height }} data-question-id={questionId || undefined}>
-      <div className="language-selector">
-        <Code2 size={14} aria-hidden="true" />
-        {lockedLanguage ? (
-          <span className="language-locked">
-            {LANGUAGES.find((item) => item.id === language)?.label || language}
-          </span>
-        ) : (
-          <>
-            <label htmlFor="editor-language">Language</label>
-            <select
-              id="editor-language"
-              value={language}
-              onChange={(event) => handleLanguageChange(event.target.value)}
-            >
-              {LANGUAGES.map(({ id, label }) => (
-                <option key={id} value={id}>{label}</option>
-              ))}
-            </select>
-          </>
-        )}
-      </div>
+      {!lockedLanguage && (
+        <div className="language-selector">
+          <Code2 size={14} aria-hidden="true" />
+          <label htmlFor="editor-language">Language</label>
+          <select
+            id="editor-language"
+            value={language}
+            onChange={(event) => handleLanguageChange(event.target.value)}
+          >
+            {LANGUAGES.map(({ id, label }) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="monaco-editor-frame" style={{ position: 'relative' }}>
         <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} />
         {status !== 'ready' && (
