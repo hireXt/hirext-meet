@@ -1,0 +1,669 @@
+/* =============================================================================
+   meetX-inspired theme for the hireXt interview studio.
+   Loaded AFTER index.css / jd.css so it re-skins the existing shell without
+   touching the AG-UI layer (useAguiChat.js keeps its event contract).
+   Vocabulary mirrors deps/hirext-meet (styles/ailink.css): dark room chrome
+   (#202124), white side panels, blue (#1a73e8) accents, a Google-Meet-style
+   bottom control dock, and a completion card.
+   ========================================================================== */
+
+:root {
+  /* meetX palette */
+  --mx-room: #202124;
+  --mx-surface-2: #2d2e30;
+  --mx-surface-3: #3c4043;
+  --mx-surface-3h: #4a4d51;
+  --mx-fg: #e8eaed;
+  --mx-fg-2: #9aa0a6;
+  --mx-line: rgba(255, 255, 255, 0.08);
+  --mx-line-2: rgba(255, 255, 255, 0.14);
+  --mx-blue: #1a73e8;
+  --mx-blue-h: #1557b0;
+  --mx-blue-l: #8ab4f8;
+  --mx-blue-soft: #e8f0fe;
+  --mx-green: #34a853;
+  --mx-red: #ea4335;
+  --mx-red-h: #d93025;
+  --mx-radius: 16px;
+
+  /* Re-map the studio's own tokens so existing rules (chat, editor, JD setup,
+     report) pick up the meet look. The dark room chrome is applied explicitly
+     to .toolbar / .control-dock / .app, so these stay light for content. */
+  --bg: #f1f3f4;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-soft: #f1f3f4;
+  --surface-code-note: #f8f9fa;
+  --border: #dadce0;
+  --border-strong: #bdc1c6;
+  --text: #202124;
+  --text-soft: #3c4043;
+  --muted: #5f6368;
+  --faint: #80868b;
+  --accent: var(--mx-blue);
+  --accent-soft: var(--mx-blue-h);
+  --accent-deep: var(--mx-blue-soft);
+  --danger: var(--mx-red-h);
+  --danger-deep: #fce8e6;
+  --font-sans: 'Inter', 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  background: var(--mx-room);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.app {
+  background: var(--mx-room);
+}
+
+/* ---------------------------------------------------------------- header -- */
+
+.toolbar {
+  min-height: 56px;
+  flex: 0 0 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--mx-line);
+  background: var(--mx-room);
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--mx-fg);
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1a73e8, #6366f1);
+  color: #fff;
+  box-shadow: none;
+}
+
+.brand-copy strong {
+  color: #c6c9cd;
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.brand-copy strong .brand-hi,
+.hxt-brand-hi {
+  color: var(--mx-blue-l);
+  font-weight: 700;
+}
+
+.brand-copy small {
+  color: var(--mx-fg-2);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+}
+
+.toolbar-actions {
+  gap: 8px;
+}
+
+.mode-badge,
+.session-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--mx-line-2);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--mx-fg);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.session-id {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.session-id small {
+  color: var(--mx-fg-2);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.run-status,
+.livekit-status,
+.microphone-status {
+  color: var(--mx-fg-2);
+  font-size: 12px;
+}
+
+.livekit-status.is-connected {
+  color: var(--mx-blue-l);
+}
+
+.microphone-status {
+  display: none;
+}
+
+.rec-badge {
+  border: 1px solid rgba(234, 67, 53, 0.5);
+  background: rgba(32, 33, 36, 0.9);
+  color: #f6b4ae;
+}
+
+.rec-badge.is-uploading {
+  color: var(--mx-fg-2);
+  border-color: var(--mx-line-2);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.recording-link,
+.recording-download {
+  color: var(--mx-blue-l);
+  border-color: rgba(138, 180, 248, 0.4);
+  background: rgba(138, 180, 248, 0.1);
+}
+
+/* --------------------------------------------------------------- banners -- */
+
+.proctor-caution-bar {
+  background: #3b2a00;
+  border-bottom: 1px solid rgba(251, 188, 4, 0.35);
+  color: #fdd663;
+}
+
+.proctor-caution-title {
+  color: #fdd663;
+}
+
+.proctor-caution-chip {
+  background: rgba(251, 188, 4, 0.14);
+  border-color: rgba(251, 188, 4, 0.35);
+  color: #fdd663;
+}
+
+.jd-error-banner {
+  background: rgba(234, 67, 53, 0.14);
+  border-bottom: 1px solid rgba(234, 67, 53, 0.4);
+  color: #f6b4ae;
+}
+
+/* ------------------------------------------------------------ dock/buttons */
+
+.control-dock {
+  flex: none;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px;
+  background: var(--mx-room);
+  border-top: 1px solid var(--mx-line);
+  z-index: 30;
+}
+
+.dock-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--mx-fg-2);
+  font-size: 13px;
+}
+
+.dock-right {
+  justify-content: flex-end;
+}
+
+.dock-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Round Meet-style control buttons */
+.voice-toggle,
+.microphone-toggle {
+  height: 48px;
+  min-width: 48px;
+  padding: 0 16px;
+  gap: 8px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--mx-surface-3);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.voice-toggle:hover,
+.microphone-toggle:hover {
+  background: var(--mx-surface-3h);
+  transform: none;
+}
+
+.voice-toggle.is-enabled,
+.microphone-toggle.is-enabled {
+  background: var(--mx-surface-3);
+  color: #fff;
+}
+
+.microphone-toggle.is-detecting svg {
+  color: var(--mx-blue-l);
+}
+
+.toggle-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--mx-line-2);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--mx-fg);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--mx-line-2);
+}
+
+.end-interview-btn,
+.toggle-btn.end-interview-btn {
+  background: var(--mx-red);
+  border-color: var(--mx-red);
+  color: #fff;
+}
+
+.end-interview-btn:hover {
+  background: var(--mx-red-h);
+  border-color: var(--mx-red-h);
+}
+
+/* ---------------------------------------------------------------- camera -- */
+
+.camera-preview {
+  position: fixed;
+  right: 24px;
+  bottom: 100px;
+  z-index: 25;
+  width: 220px;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--mx-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--mx-surface-2);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.camera-preview video {
+  object-fit: cover;
+}
+
+.camera-preview-label {
+  background: rgba(32, 33, 36, 0.8);
+  backdrop-filter: blur(8px);
+  border-radius: 6px;
+  color: #fff;
+  left: 10px;
+  bottom: 10px;
+}
+
+/* ----------------------------------------------------------- main / panels */
+
+.split-container {
+  background: var(--mx-room);
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.editor-panel,
+.chat-panel {
+  border: 1px solid #dadce0;
+  border-radius: var(--mx-radius);
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.chat-panel {
+  border-radius: var(--mx-radius);
+}
+
+.panel-header {
+  border-bottom: 1px solid #e8eaed;
+  background: #fff;
+  padding: 14px 18px;
+}
+
+.panel-title strong {
+  color: #202124;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.panel-title small {
+  color: #5f6368;
+}
+
+.panel-icon {
+  border: none;
+  background: var(--mx-blue-soft);
+  color: var(--mx-blue);
+}
+
+.chat-rail {
+  background: #fff;
+  border-color: #dadce0;
+  color: var(--mx-blue);
+}
+
+/* ------------------------------------------------------------- chat body -- */
+
+.message-list {
+  background: #fff;
+}
+
+.message.assistant {
+  background: #f1f3f4;
+  color: #202124;
+  border: none;
+  border-radius: 12px;
+}
+
+.message.user {
+  background: var(--mx-blue);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+}
+
+.message.user .message-copy,
+.message.user a {
+  color: #fff;
+}
+
+.message-author {
+  color: #5f6368;
+}
+
+.message-row.user .message-author {
+  color: #5f6368;
+}
+
+.chat-input-wrapper {
+  background: #f1f3f4;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+}
+
+.chat-input-wrapper:focus-within {
+  background: #fff;
+  border-color: var(--mx-blue);
+  box-shadow: 0 0 0 1px var(--mx-blue);
+}
+
+.chat-input-wrapper button {
+  background: var(--mx-blue);
+  color: #fff;
+}
+
+.chat-input-wrapper button:hover:not(:disabled) {
+  background: var(--mx-blue-h);
+}
+
+.starter-prompts button {
+  border-color: #dadce0;
+  background: #fff;
+  color: var(--mx-blue);
+}
+
+/* --------------------------------------------------------- workspace bits */
+
+.panel-title,
+.question-meta span {
+  color: #5f6368;
+}
+
+.review-button {
+  background: var(--mx-blue);
+  border-color: var(--mx-blue);
+  color: #fff;
+}
+
+.review-button:hover:not(:disabled) {
+  background: var(--mx-blue-h);
+}
+
+.problem-panel {
+  background: #f8f9fa;
+  border-color: #e8eaed;
+}
+
+/* ------------------------------------------------------------- end screen -- */
+
+.report-page {
+  position: fixed;
+  inset: 56px 0 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px 24px;
+  overflow-y: auto;
+  background:
+    radial-gradient(52rem 22rem at 12% -6%, rgba(99, 102, 241, 0.08), transparent 60%),
+    radial-gradient(48rem 20rem at 88% -8%, rgba(26, 115, 232, 0.07), transparent 60%),
+    #fff;
+}
+
+.report-page-intro {
+  text-align: center;
+  max-width: 460px;
+}
+
+.report-page-intro h1 {
+  color: #202124;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.report-page-intro p {
+  color: #5f6368;
+}
+
+.report-page-eyebrow {
+  color: var(--mx-blue);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+
+.final-report-card {
+  width: min(440px, 100%);
+  border: 1px solid #dadce0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  color: #3c4043;
+}
+
+.report-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.report-page-actions .toggle-btn {
+  height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--mx-blue);
+  color: #fff;
+}
+
+.report-page-actions .toggle-btn:hover {
+  background: var(--mx-blue-h);
+}
+
+.report-page-actions .toggle-btn:last-child {
+  background: transparent;
+  color: var(--mx-blue);
+  border: 1px solid #dadce0;
+}
+
+.report-page-actions .toggle-btn:last-child:hover {
+  background: #f1f3f4;
+}
+
+/* ------------------------------------------------------- setup / selector -- */
+
+.mode-selector-page {
+  background: #fff;
+}
+
+/* Show the studio name in the header with the hireXt highlight. */
+.brand-copy .hxt-sub {
+  color: var(--mx-fg-2);
+}
+
+/* ------------------------------------------------------------- start gate -- */
+
+.hxt-gate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  background:
+    radial-gradient(52rem 22rem at 12% -6%, rgba(99, 102, 241, 0.09), transparent 60%),
+    radial-gradient(48rem 20rem at 88% -8%, rgba(26, 115, 232, 0.08), transparent 60%),
+    var(--mx-room);
+}
+
+.hxt-gate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(440px, 100%);
+  padding: 40px 32px 32px;
+  border: 1px solid var(--mx-line);
+  border-radius: 20px;
+  background: var(--mx-surface-2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  color: var(--mx-fg);
+}
+
+.hxt-gate-mark {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1a73e8, #6366f1);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+
+.hxt-gate-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--mx-fg);
+}
+
+.hxt-gate-msg {
+  margin: 0;
+  max-width: 340px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--mx-fg-2);
+}
+
+.hxt-gate-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 220px;
+  height: 46px;
+  padding: 0 24px;
+  margin-top: 6px;
+  border-radius: 9999px;
+  background: var(--mx-blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hxt-gate-cta:hover {
+  background: var(--mx-blue-h);
+}
+
+.hxt-gate-secondary {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mx-fg-2);
+  text-decoration: none;
+}
+
+.hxt-gate-secondary:hover {
+  color: var(--mx-fg);
+  text-decoration: underline;
+}
+
+/* -------------------------------------------------------------- responsive */
+
+@media (max-width: 720px) {
+  .camera-preview {
+    width: 130px;
+    right: 12px;
+    bottom: 92px;
+  }
+
+  .voice-toggle span,
+  .microphone-toggle span,
+  .toggle-btn span {
+    display: none;
+  }
+
+  .voice-toggle,
+  .microphone-toggle {
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .control-dock {
+    height: 68px;
+    padding: 0 12px;
+  }
+}
