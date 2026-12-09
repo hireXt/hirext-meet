@@ -256,6 +256,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
   const {
     isRecording,
     isUploading,
+    uploadPercent,
     recordingUrl,
     error: recordingError,
     attachRoom,
@@ -505,8 +506,11 @@ export default function App({ initialFlow = 'demo' } = {}) {
   const [redirectIn, setRedirectIn] = useState(0);
   useEffect(() => {
     if (!reportComplete || !hxtReportUrl) return undefined;
-    // Give the write-back + report generation a moment, then count down.
-    let remaining = 8;
+    // Wait for the video upload to finish so it isn't lost when we navigate;
+    // the report is already written, so this only delays the jump.
+    if (isUploading) return undefined;
+    const delay = recordingUrl || recordingError ? 3 : 10;
+    let remaining = delay;
     setRedirectIn(remaining);
     const tick = setInterval(() => {
       remaining -= 1;
@@ -517,7 +521,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
       }
     }, 1000);
     return () => clearInterval(tick);
-  }, [reportComplete, hxtReportUrl]);
+  }, [reportComplete, hxtReportUrl, isUploading, recordingUrl, recordingError]);
 
   const handleStartInterview = useCallback(async (modeId) => {
     setStartingInterview(true);
@@ -832,9 +836,11 @@ export default function App({ initialFlow = 'demo' } = {}) {
             <h1>{reportComplete ? 'Your final report' : 'Wrapping up your interview'}</h1>
             <p>
               {reportComplete
-                ? (hxtReportUrl
-                  ? `Opening your report on hireXt${redirectIn > 0 ? ` in ${redirectIn}s` : '…'}`
-                  : 'The interview has ended. Your report is being prepared.')
+                ? (isUploading
+                  ? `Saving your video (${uploadPercent}%) — your report is already ready.`
+                  : (hxtReportUrl
+                    ? `Opening your report on hireXt${redirectIn > 0 ? ` in ${redirectIn}s` : '…'}`
+                    : 'The interview has ended. Your report is being prepared.'))
                 : 'Saving the session and preparing the report card. Keep this page open; it will update automatically.'}
             </p>
           </div>
