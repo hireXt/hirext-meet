@@ -909,42 +909,14 @@ export default function App({ initialFlow = 'demo' } = {}) {
           </span>
         </div>
         <div className="toolbar-actions">
-          {sessionId && (
-            <span className="session-id"><small>Session</small>{sessionId.slice(-8)}</span>
-          )}
-          {activeMode && (
-            <span className="mode-badge" title={activeMode.description}>
-              {activeMode.name}
-            </span>
-          )}
           <div className={`run-status ${isStreaming || isSpeaking ? 'is-active' : ''}`}>
             <i />
             <span>{statusLabel}</span>
           </div>
-          {(isLiveKitConnecting || isLiveKitConnected || liveKitError) && (
-            <div
-              className={`livekit-status ${isLiveKitConnected ? 'is-connected' : ''} ${liveKitError ? 'has-error' : ''}`}
-              title={liveKitError ? `${liveKitError} Click to retry.` : (isLiveKitConnected ? 'Connected to LiveKit room' : 'Connecting to LiveKit room')}
-              onClick={liveKitError ? reconnectLiveKit : undefined}
-              style={liveKitError ? { cursor: 'pointer' } : undefined}
-            >
-              <i />
-              <span>
-                {liveKitError
-                  ? 'LiveKit unavailable'
-                  : (isLiveKitConnected ? 'LiveKit live' : 'LiveKit connecting')}
-              </span>
-            </div>
-          )}
           {isRecording && !isUploading && (
             <div className="rec-badge" role="status" aria-label="Recording in progress">
               <i />
               <span>REC</span>
-            </div>
-          )}
-          {isUploading && (
-            <div className="rec-badge is-uploading" role="status">
-              <span>Uploading recording...</span>
             </div>
           )}
           {recordingUrl && !isUploading && (
@@ -1145,12 +1117,8 @@ export default function App({ initialFlow = 'demo' } = {}) {
                   <span className="panel-icon"><Bot size={15} /></span>
                   <span>
                     <strong>Interview room</strong>
-                    <small>{isStreaming ? 'Response streaming' : 'Live adaptive session'}</small>
                   </span>
                 </div>
-                {sessionId && (
-                  <span className="session-id"><small>Session</small>{sessionId.slice(-8)}</span>
-                )}
                 {workspaceRoundActive && (
                   <button
                     type="button"
@@ -1163,31 +1131,6 @@ export default function App({ initialFlow = 'demo' } = {}) {
                   </button>
                 )}
               </div>
-              {flowKind === 'jd' && (
-                <div className="jd-phase-strip" role="status" aria-live="polite">
-                  <span className={`jd-phase-pill is-${jdState.jdPhase}`}>{jdPhaseLabel}</span>
-                  <span className="jd-phase-note">
-                    {jdState.readinessConfirmed
-                      ? 'Technical rounds unlocked'
-                      : 'Technical rounds wait for readiness confirmation'}
-                  </span>
-                </div>
-              )}
-              {flowKind === 'jd' && (
-                <details className="jd-plan-details">
-                  <summary>JD interview plan</summary>
-                  <div className="jd-plan-details-grid">
-                    <JdPlanTimeline
-                      plan={jdState.plan}
-                      currentRoundId={jdState.currentRoundId}
-                      evaluations={jdState.evaluations}
-                      jdPhase={jdState.jdPhase}
-                      readinessConfirmed={jdState.readinessConfirmed}
-                    />
-                    <JdEvaluationPanel evaluations={jdState.evaluations} />
-                  </div>
-                </details>
-              )}
               <ChatWindow
                 messages={messages}
                 isStreaming={isStreaming}
@@ -1202,82 +1145,31 @@ export default function App({ initialFlow = 'demo' } = {}) {
       </main>
 
       <footer className="control-dock" aria-label="Interview controls">
-        <div className="dock-side dock-left">
-          {activeMode && (
-            <span className="mode-badge" title={activeMode.description}>{activeMode.name}</span>
-          )}
-        </div>
         <div className="dock-center">
-          <button
-            className={`voice-toggle ${voiceEnabled ? 'is-enabled' : ''} ${isSpeaking ? 'is-speaking' : ''}`}
-            type="button"
-            onClick={toggleVoice}
-            aria-pressed={voiceEnabled}
-            title={voiceEnabled ? 'Mute Monica speaker output' : 'Enable Monica speaker output'}
-          >
-            {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-            <span>{isSpeaking ? 'Speaking' : (voiceEnabled ? 'Speaker' : 'Speaker off')}</span>
-          </button>
           <button
             className={`microphone-toggle ${microphoneEnabled ? 'is-enabled' : ''} ${['detecting-speech', 'recording'].includes(microphoneStatus) ? 'is-detecting' : ''}`}
             type="button"
             onClick={toggleMicrophone}
             aria-pressed={microphoneEnabled}
-            title={microphoneError || (microphoneConnecting
-              ? 'Cancel microphone connection'
-              : (microphoneEnabled
-                ? 'Disable candidate microphone capture'
-                : 'Enable candidate microphone capture'))}
+            title={microphoneError || (microphoneEnabled ? 'Mute microphone' : 'Unmute microphone')}
           >
-            {microphoneEnabled ? <Mic size={18} /> : <MicOff size={18} />}
-            <span>{microphoneConnecting ? 'Cancel mic' : (microphoneEnabled ? 'Mic' : 'Mic off')}</span>
+            {microphoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
           </button>
           <button
             className={`microphone-toggle ${cameraEnabled ? 'is-enabled' : ''}`}
             type="button"
             onClick={toggleCamera}
             aria-pressed={cameraEnabled}
-            title={cameraEnabled ? 'Disable candidate camera' : 'Enable candidate camera'}
+            title={cameraEnabled ? 'Turn camera off' : 'Turn camera on'}
           >
-            {cameraEnabled ? <Video size={18} /> : <VideoOff size={18} />}
-            <span>{cameraEnabled ? 'Camera' : 'Camera off'}</span>
-          </button>
-          <button
-            className={`microphone-toggle ${screenShareEnabled ? 'is-enabled' : ''}`}
-            type="button"
-            onClick={toggleScreenShare}
-            aria-pressed={screenShareEnabled}
-            disabled={!screenShareSupported}
-            title={screenShareSupported
-              ? (screenShareEnabled ? 'Stop screen sharing' : 'Start screen sharing')
-              : 'Screen sharing is not supported in this browser'}
-          >
-            {screenShareEnabled ? <MonitorUp size={18} /> : <MonitorOff size={18} />}
-            <span>{screenShareEnabled ? 'Sharing' : 'Share'}</span>
+            {cameraEnabled ? <Video size={20} /> : <VideoOff size={20} />}
           </button>
           <button
             className="toggle-btn end-interview-btn"
             onClick={handleEndInterview}
-            title="End this interview and prepare the report"
+            title="End the interview"
           >
-            <LogOut size={18} />
-            <span>End interview</span>
-          </button>
-        </div>
-        <div className="dock-side dock-right">
-          <div
-            className={`microphone-status state-${microphoneStatus}`}
-            title={microphoneError || MICROPHONE_STATUS_LABELS[microphoneStatus]}
-          >
-            <i />
-            <span>{microphoneStatusLabel}</span>
-          </div>
-          <button
-            className="toggle-btn"
-            onClick={handleExitToInterviewModes}
-            title="Leave the interview and return to hireXt"
-          >
-            <span>Leave</span>
+            <LogOut size={20} />
           </button>
         </div>
       </footer>
