@@ -22,6 +22,7 @@ import MonacoEditor from './MonacoEditor';
 import ChatWindow from './ChatWindow';
 import SplitPane from './SplitPane';
 import SystemDesignWorkspace from './SystemDesignWorkspace';
+import StudioErrorBoundary from './StudioErrorBoundary';
 import ModeSelector from './ModeSelector';
 import JdSetup from './jd/JdSetup';
 import JdPlanTimeline from './jd/JdPlanTimeline';
@@ -1045,17 +1046,42 @@ export default function App({ initialFlow = 'demo' } = {}) {
         )}
 
         {systemDesign.active && (
-          <SystemDesignWorkspace
-            key={systemDesign.questionId || 'system-design-workspace'}
-            design={systemDesign}
-            hidden={!isSystemDesign}
-            onSceneChange={setDiagramScene}
-            onComplete={requestSystemDesignReview}
-            onError={(message) => console.error('System-design workspace:', message)}
-          />
+          <StudioErrorBoundary
+            fallback={(error) => (
+              <section className="editor-panel" aria-label="System design workspace">
+                <div className="panel-header">
+                  <div className="panel-title"><strong>System design</strong></div>
+                </div>
+                <p style={{ padding: 16, color: '#5f6368', fontSize: 14 }}>
+                  The whiteboard could not load ({String(error?.message || error)}). Continue by voice.
+                </p>
+              </section>
+            )}
+          >
+            <SystemDesignWorkspace
+              key={systemDesign.questionId || 'system-design-workspace'}
+              design={systemDesign}
+              hidden={!isSystemDesign}
+              onSceneChange={setDiagramScene}
+              onComplete={requestSystemDesignReview}
+              onError={(message) => console.error('System-design workspace:', message)}
+            />
+          </StudioErrorBoundary>
         )}
 
         {codingMode && !isSystemDesign && (
+          <StudioErrorBoundary
+            fallback={(error) => (
+              <section className="editor-panel" aria-label="Coding workspace">
+                <div className="panel-header">
+                  <div className="panel-title"><strong>Code workspace</strong></div>
+                </div>
+                <p style={{ padding: 16, color: '#5f6368', fontSize: 14 }}>
+                  The code editor could not load ({String(error?.message || error)}). Answer by voice — the interviewer can still continue.
+                </p>
+              </section>
+            )}
+          >
           <section className="editor-panel" aria-label="Coding workspace">
             <div className="panel-header">
               <div className="panel-title">
@@ -1131,6 +1157,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
               </div>
             </div>
           </section>
+          </StudioErrorBoundary>
         )}
 
         {showWorkspaceSplit && (

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import StudioErrorBoundary from '@/lib/studio/StudioErrorBoundary';
 
 /**
  * Mounts the AG-UI interview studio (ported from interview-2.0) inside the
@@ -79,5 +80,9 @@ export default function StudioInterview({ ctx }: { ctx: string }) {
     );
   }
 
-  return <AppComp initialFlow="jd" />;
+  return (
+    <StudioErrorBoundary>
+      <AppComp initialFlow="jd" />
+    </StudioErrorBoundary>
+  );
 }
