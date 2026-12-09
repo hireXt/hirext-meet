@@ -35,7 +35,10 @@ export default function StudioInterview({ ctx }: { ctx: string }) {
     (window as unknown as Record<string, unknown>).EXCALIDRAW_ASSET_PATH =
       '/excalidraw-assets/';
     (window as unknown as Record<string, unknown>).MonacoEnvironment = {
-      getWorkerUrl() {
+      getWorkerUrl(_moduleId: string, label: string) {
+        // The editor worker must use Monaco's default (return ''); only the
+        // language workers load the bundle from the CDN blob.
+        if (label === 'editor') return '';
         const blob = new Blob(
           [
             "importScripts('https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/editor/editor.main.nls.js');importScripts('https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/editor/editor.main.js');",
