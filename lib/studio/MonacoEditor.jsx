@@ -1,26 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import MonacoEditor, { loader } from 'react-monaco-editor';
 import { Code2 } from 'lucide-react';
 import { formatQuestionComment, getQuestionZoneHeight } from './editorQuestion';
-
-// Load Monaco lazily and from OUR bundle (not @monaco-editor/loader's CDN). A
-// static `import 'monaco-editor'` here made the whole interview chunk fail to
-// evaluate, which stuck the app on "Loading interview…".
-let monacoLoaderPromise = null;
-function ensureMonaco() {
-  if (!monacoLoaderPromise) {
-    monacoLoaderPromise = import('monaco-editor')
-      .then((monaco) => {
-        loader.config({ monaco });
-        return monaco;
-      })
-      .catch((error) => {
-        monacoLoaderPromise = null;
-        throw error;
-      });
-  }
-  return monacoLoaderPromise;
-}
 
 const LANGUAGES = [
   { id: 'python', label: 'Python', monaco: 'python' },
@@ -32,8 +12,22 @@ const LANGUAGES = [
 ];
 
 const MONACO_LANG_MAP = Object.fromEntries(
-  LANGUAGES.map(({ id, monaco }) => [id, monaco])
+  LANGUAGES.map(({ id, monaco }) => [id, monaco]),
 );
+
+// Load Monaco lazily from OUR bundle. We drive monaco.editor.create directly
+// (not react-monaco-editor, whose @monaco-editor/loader waits on a worker that
+// never resolves here and left the UI stuck on "Loading editor…").
+let monacoPromise = null;
+function loadMonaco() {
+  if (!monacoPromise) {
+    monacoPromise = import('monaco-editor').catch((error) => {
+      monacoPromise = null;
+      throw error;
+    });
+  }
+  return monacoPromise;
+}
 
 export default function MonacoEditorComponent({
   value,
@@ -44,33 +38,92 @@ export default function MonacoEditorComponent({
   question = '',
   questionId = null,
 }) {
+  const hostRef = useRef(null);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const questionZoneRef = useRef(null);
   const applyingValueRef = useRef(false);
-  const [monacoReady, setMonacoReady] = useState(false);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
 
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  // Create the editor once Monaco has loaded.
   useEffect(() => {
     let cancelled = false;
-    ensureMonaco()
-      .then(() => { if (!cancelled) setMonacoReady(true); })
-      .catch((error) => console.error('[monaco] failed to load:', error));
-    return () => { cancelled = true; };
+    loadMonaco()
+      .then((monaco) => {
+        if (cancelled || !hostRef.current) return;
+        monacoRef.current = monaco;
+        const editor = monaco.editor.create(hostRef.current, {
+          value: value ?? '',
+          language: MONACO_LANG_MAP[language] || 'plaintext',
+          theme: 'vs',
+          automaticLayout: true,
+          minimap: { enabled: true },
+          fontFamily: 'IBM Plex Mono, SFMono-Regular, Consolas, monospace',
+          fontSize: 13,
+          lineHeight: 21,
+          padding: { top: 10, bottom: 10 },
+          wordWrap: 'on',
+          lineNumbers: 'on',
+          scrollBeyondLastLine: false,
+        });
+        editor.onDidChangeModelContent(() => {
+          if (applyingValueRef.current) return;
+          onChangeRef.current?.(editor.getValue());
+        });
+        editorRef.current = editor;
+        setStatus('ready');
+      })
+      .catch((error) => {
+        console.error('[monaco] failed to load:', error);
+        if (!cancelled) setStatus('error');
+      });
+    return () => {
+      cancelled = true;
+      try {
+        editorRef.current?.dispose();
+      } catch {
+        /* already disposed */
+      }
+      editorRef.current = null;
+      monacoRef.current = null;
+    };
+    // Create once; value/language are handled by the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep the editor text in sync with the incoming value.
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || status !== 'ready') return;
+    if (editor.getValue() === (value ?? '')) return;
+    applyingValueRef.current = true;
+    editor.setValue(value ?? '');
+    applyingValueRef.current = false;
+  }, [value, status]);
+
+  // Switch language.
+  useEffect(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editor || !monaco || status !== 'ready') return;
+    const model = editor.getModel();
+    if (model) monaco.editor.setModelLanguage(model, MONACO_LANG_MAP[language] || 'plaintext');
+  }, [language, status]);
+
+  // Render the question as a read-only zone above the code.
   const renderQuestionZone = useCallback(() => {
     const editor = editorRef.current;
     if (!editor) return;
-
     editor.changeViewZones((accessor) => {
       if (questionZoneRef.current) {
         accessor.removeZone(questionZoneRef.current);
         questionZoneRef.current = null;
       }
-
       const comment = formatQuestionComment(question, language);
       if (!comment) return;
-
       const domNode = document.createElement('div');
       domNode.setAttribute('role', 'note');
       domNode.setAttribute('aria-label', 'Current coding question');
@@ -89,7 +142,6 @@ export default function MonacoEditorComponent({
         whiteSpace: 'pre-wrap',
         wordBreak: 'break-word',
       });
-
       questionZoneRef.current = accessor.addZone({
         afterLineNumber: 0,
         heightInLines: getQuestionZoneHeight(question),
@@ -97,64 +149,15 @@ export default function MonacoEditorComponent({
         suppressMouseDown: false,
       });
     });
-  }, [language, question]);
-
-  const editorDidMount = useCallback((editorInstance, monacoInstance) => {
-    editorRef.current = editorInstance;
-    monacoRef.current = monacoInstance;
-    if (typeof window !== 'undefined') window.__MONACO_EDITOR__ = editorInstance;
-    renderQuestionZone();
-  }, [renderQuestionZone]);
-
-  const editorWillUnmount = useCallback((editorInstance) => {
-    if (typeof window !== 'undefined' && window.__MONACO_EDITOR__ === editorInstance) {
-      window.__MONACO_EDITOR__ = null;
-    }
-    if (questionZoneRef.current) {
-      editorInstance.changeViewZones((accessor) => accessor.removeZone(questionZoneRef.current));
-      questionZoneRef.current = null;
-    }
-    const model = editorInstance.getModel();
-    editorRef.current = null;
-    monacoRef.current = null;
-    model?.dispose();
-  }, []);
-
-  const handleChange = useCallback((nextValue) => {
-    if (!applyingValueRef.current) {
-      onChange(nextValue ?? '');
-    }
-  }, [onChange]);
-
-  const handleLanguageChange = useCallback((nextLanguage) => {
-    if (nextLanguage === language) return;
-    onLanguageChange(nextLanguage, editorRef.current?.getValue() ?? value ?? '');
-  }, [language, onLanguageChange, value]);
-
-  useEffect(() => {
-    const editor = editorRef.current;
-    const monaco = monacoRef.current;
-    if (!editor || !monaco) return;
-
-    monaco.editor.setModelLanguage(
-      editor.getModel(),
-      MONACO_LANG_MAP[language] || language
-    );
-    renderQuestionZone();
-  }, [language, renderQuestionZone]);
-
-  useEffect(() => {
-    const editor = editorRef.current;
-    if (!editor || editor.getValue() === (value ?? '')) return;
-
-    applyingValueRef.current = true;
-    editor.setValue(value ?? '');
-    applyingValueRef.current = false;
-  }, [value]);
+  }, [question, language]);
 
   useEffect(() => {
     renderQuestionZone();
-  }, [question, renderQuestionZone]);
+  }, [question, renderQuestionZone, status]);
+
+  const handleLanguageChange = useCallback((next) => {
+    onLanguageChange?.(next, editorRef.current?.getValue() ?? value ?? '');
+  }, [onLanguageChange, value]);
 
   return (
     <div className="monaco-shell" style={{ height }} data-question-id={questionId || undefined}>
@@ -171,41 +174,25 @@ export default function MonacoEditorComponent({
           ))}
         </select>
       </div>
-      <div className="monaco-editor-frame">
-        {monacoReady ? (
-        <MonacoEditor
-          height="100%"
-          width="100%"
-          language={MONACO_LANG_MAP[language] || language}
-          theme="vs"
-          value={value ?? ''}
-          onChange={handleChange}
-          editorDidMount={editorDidMount}
-          editorWillUnmount={editorWillUnmount}
-          options={{
-            minimap: { enabled: true },
-            fontFamily: 'IBM Plex Mono, SFMono-Regular, Consolas, monospace',
-            fontSize: 13,
-            lineHeight: 21,
-            padding: { top: 10, bottom: 10 },
-            wordWrap: 'on',
-            automaticLayout: true,
-            lineNumbers: 'on',
-            scrollBeyondLastLine: false,
-            stickyScroll: { enabled: true },
-          }}
-        />
-        ) : (
+      <div className="monaco-editor-frame" style={{ position: 'relative' }}>
+        <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} />
+        {status !== 'ready' && (
           <div
             style={{
+              position: 'absolute',
+              inset: 0,
               display: 'grid',
               placeItems: 'center',
-              height: '100%',
-              color: '#5f6368',
+              background: '#fff',
+              color: status === 'error' ? '#D83B01' : '#5f6368',
               fontSize: 14,
+              padding: 16,
+              textAlign: 'center',
             }}
           >
-            Loading editor…
+            {status === 'error'
+              ? 'The code editor could not load. Answer by voice — the interview can continue.'
+              : 'Loading editor…'}
           </div>
         )}
       </div>
