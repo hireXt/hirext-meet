@@ -1,13 +1,26 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import MonacoEditor, { loader } from 'react-monaco-editor';
-import * as monaco from 'monaco-editor';
 import { Code2 } from 'lucide-react';
 import { formatQuestionComment, getQuestionZoneHeight } from './editorQuestion';
 
-// Use the Monaco bundled with the app instead of @monaco-editor/loader's default
-// CDN source — the CDN load fails in this environment and crashed the editor
-// (and the whole interview) when a coding round opened.
-loader.config({ monaco });
+// Load Monaco lazily and from OUR bundle (not @monaco-editor/loader's CDN). A
+// static `import 'monaco-editor'` here made the whole interview chunk fail to
+// evaluate, which stuck the app on "Loading interview…".
+let monacoLoaderPromise = null;
+function ensureMonaco() {
+  if (!monacoLoaderPromise) {
+    monacoLoaderPromise = import('monaco-editor')
+      .then((monaco) => {
+        loader.config({ monaco });
+        return monaco;
+      })
+      .catch((error) => {
+        monacoLoaderPromise = null;
+        throw error;
+      });
+  }
+  return monacoLoaderPromise;
+}
 
 const LANGUAGES = [
   { id: 'python', label: 'Python', monaco: 'python' },
@@ -35,6 +48,15 @@ export default function MonacoEditorComponent({
   const monacoRef = useRef(null);
   const questionZoneRef = useRef(null);
   const applyingValueRef = useRef(false);
+  const [monacoReady, setMonacoReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    ensureMonaco()
+      .then(() => { if (!cancelled) setMonacoReady(true); })
+      .catch((error) => console.error('[monaco] failed to load:', error));
+    return () => { cancelled = true; };
+  }, []);
 
   const renderQuestionZone = useCallback(() => {
     const editor = editorRef.current;
@@ -150,6 +172,7 @@ export default function MonacoEditorComponent({
         </select>
       </div>
       <div className="monaco-editor-frame">
+        {monacoReady ? (
         <MonacoEditor
           height="100%"
           width="100%"
@@ -172,6 +195,19 @@ export default function MonacoEditorComponent({
             stickyScroll: { enabled: true },
           }}
         />
+        ) : (
+          <div
+            style={{
+              display: 'grid',
+              placeItems: 'center',
+              height: '100%',
+              color: '#5f6368',
+              fontSize: 14,
+            }}
+          >
+            Loading editor…
+          </div>
+        )}
       </div>
     </div>
   );
