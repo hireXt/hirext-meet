@@ -1143,6 +1143,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
                 onLanguageChange={handleLanguageChange}
                 question={currentQuestion?.question_text || editorTask}
                 questionId={currentQuestion?.question_id || null}
+                lockedLanguage
               />
               <div className="review-bar">
                 <p><i /> Latest editor state will be reviewed</p>

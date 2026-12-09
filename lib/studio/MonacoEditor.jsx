@@ -37,6 +37,9 @@ export default function MonacoEditorComponent({
   onLanguageChange,
   question = '',
   questionId = null,
+  // When the interviewer fixed a language (e.g. Python), there is nothing to
+  // choose — show a read-only label instead of a full language switcher.
+  lockedLanguage = false,
 }) {
   const hostRef = useRef(null);
   const editorRef = useRef(null);
@@ -163,16 +166,24 @@ export default function MonacoEditorComponent({
     <div className="monaco-shell" style={{ height }} data-question-id={questionId || undefined}>
       <div className="language-selector">
         <Code2 size={14} aria-hidden="true" />
-        <label htmlFor="editor-language">Language</label>
-        <select
-          id="editor-language"
-          value={language}
-          onChange={(event) => handleLanguageChange(event.target.value)}
-        >
-          {LANGUAGES.map(({ id, label }) => (
-            <option key={id} value={id}>{label}</option>
-          ))}
-        </select>
+        {lockedLanguage ? (
+          <span className="language-locked">
+            {LANGUAGES.find((item) => item.id === language)?.label || language}
+          </span>
+        ) : (
+          <>
+            <label htmlFor="editor-language">Language</label>
+            <select
+              id="editor-language"
+              value={language}
+              onChange={(event) => handleLanguageChange(event.target.value)}
+            >
+              {LANGUAGES.map(({ id, label }) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
       <div className="monaco-editor-frame" style={{ position: 'relative' }}>
         <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} />

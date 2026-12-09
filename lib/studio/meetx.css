@@ -793,6 +793,58 @@ body {
   }
 }
 
+/* ------------------------------------------------- workspace (compact) ---- */
+/* The coding/whiteboard round is information-dense; keep the chrome tight so
+   the editor itself gets the space. */
+.split-container .editor-panel .panel-header {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+.split-container .editor-panel .panel-title strong {
+  font-size: 0.9rem;
+}
+
+.split-container .editor-panel .panel-title small {
+  font-size: 0.62rem;
+}
+
+.split-container .problem-panel {
+  max-height: 108px;
+  padding: 10px 14px;
+}
+
+.split-container .problem-description {
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.split-container .monaco-shell .language-selector {
+  min-height: 34px;
+  flex: 0 0 34px;
+  padding: 0 12px;
+  gap: 6px;
+  background: transparent;
+}
+
+.language-locked {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.split-container .review-bar {
+  min-height: 44px;
+  flex: 0 0 44px;
+  padding: 0 12px;
+}
+
+.split-container .review-bar p {
+  font-size: 0.62rem;
+}
+
 /* -------------------------------------------------------------- responsive */
 
 @media (max-width: 720px) {
