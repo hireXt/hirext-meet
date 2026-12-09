@@ -1023,7 +1023,8 @@ export default function App({ initialFlow = 'demo' } = {}) {
                   {String(candidateName || 'You').trim().charAt(0).toUpperCase() || 'Y'}
                 </span>
               )}
-              <span className="tile-name">You</span>
+              <span className="tile-name">{candidateName ? `${candidateName} (You)` : 'You'}</span>
+              <span className="tile-mic">{microphoneEnabled ? 'Mic: On' : 'Mic: Off'}</span>
             </div>
             <div className={`tile tile-monica is-pip ${isSpeaking ? 'is-speaking' : ''}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1072,6 +1073,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
                 )}
               </div>
               <ChatWindow
+                candidateName={candidateName}
                 messages={messages}
                 isStreaming={isStreaming}
                 speakingMessageId={speakingMessageId}

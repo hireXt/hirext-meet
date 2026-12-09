@@ -8,6 +8,7 @@ const STARTER_PROMPTS = [
 
 export default function ChatWindow({
   messages,
+  candidateName = '',
   isStreaming,
   speakingMessageId,
   onSend,
@@ -105,7 +106,9 @@ export default function ChatWindow({
                 )}
                 <div className="message-stack">
                   <div className="message-meta">
-                    <span className="message-author">{isAssistant ? 'Monica' : 'You'}</span>
+                    <span className="message-author">
+                      {isAssistant ? 'Monica' : (candidateName ? `${candidateName} (You)` : 'You')}
+                    </span>
                     {messageIsSpeaking && (
                       <span className="speech-live" aria-label="This response is being spoken">
                         <i />

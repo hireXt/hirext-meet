@@ -641,198 +641,210 @@ body {
 }
 
 /* ------------------------------------------------- interview room layout -- */
-/* Transcript on the LEFT, video tiles (Monica + candidate) on the right. The
-   code editor / whiteboard (both `.editor-panel`) only takes the right side
-   when the agent opens it. */
+/* Full-bleed black room: flowing transcript on the left, two stacked video
+   tiles on the right (Monica on top, candidate below). No chat bubbles. */
 .split-container {
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  gap: 14px;
-  padding: 14px 16px;
-  background: var(--mx-room);
+  gap: 0;
+  padding: 0;
+  background: #000;
   overflow: hidden;
 }
 
-/* Transcript first (left). High specificity so index.css `.chat-only
-   .chat-panel { width: 100% }` cannot stretch it. */
+/* Transcript (left). */
 .split-container.chat-only .chat-panel,
 .split-container.workspace-focused .chat-panel,
 .split-container .chat-panel {
   order: -1;
-  flex: 0 0 clamp(320px, 32%, 420px);
-  width: clamp(320px, 32%, 420px);
-  max-width: 420px;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
 }
 
-.split-container.chat-only .chat-panel.is-minimized,
-.split-container.workspace-focused .chat-panel.is-minimized,
-.split-container .chat-panel.is-minimized {
-  flex: 0 0 56px;
-  width: 56px;
-  max-width: 56px;
-}
-
-/* The drag handle is not used in this fixed layout. */
-.split-container .split-handle {
+.split-container .chat-panel .panel-header {
   display: none;
 }
 
-.split-container.chat-only .stage,
-.split-container .stage,
-.split-container .editor-panel {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  width: auto;
+.split-container .chat-panel .chat-content,
+.split-container .chat-panel .message-list {
+  background: transparent;
 }
 
+.split-container .chat-panel .message-list {
+  padding: 28px 40px;
+}
+
+/* Flowing text, not bubbles. */
+.split-container .chat-panel .message-row {
+  margin: 0 0 22px;
+  max-width: 100%;
+}
+
+.split-container .chat-panel .message-avatar,
+.split-container .chat-panel .speech-live {
+  display: none;
+}
+
+/* Small uppercase speaker label above each line (MONICA / VEER (YOU)). */
+.split-container .chat-panel .message-meta {
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.split-container .chat-panel .message-author {
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #8b9099;
+}
+
+.split-container .chat-panel .message-row.user .message-meta {
+  justify-content: flex-end;
+}
+
+.split-container .chat-panel .message-row.user .message-author {
+  color: #4da3ff;
+  opacity: 0.85;
+}
+
+.split-container .chat-panel .message-stack {
+  max-width: 100%;
+}
+
+.split-container .chat-panel .message {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  color: #f1f3f4;
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+.split-container .chat-panel .message-row.user {
+  justify-content: flex-end;
+}
+
+.split-container .chat-panel .message-row.user .message,
+.split-container .chat-panel .message-row.user .message .message-copy,
+.split-container .chat-panel .message-row.user .message-copy {
+  color: #4da3ff;
+  text-align: right;
+}
+
+.split-container .chat-panel .message-copy {
+  white-space: pre-wrap;
+}
+
+/* Hide the text composer: the interview is voice-driven. */
+.split-container .chat-panel .chat-input-area {
+  display: none;
+}
+
+/* Two stacked tiles on the right. */
 .split-container .stage {
-  position: relative;
-  display: block;
-  border: 1px solid var(--mx-line);
-  border-radius: var(--mx-radius);
-  background: var(--mx-surface-2);
-  overflow: hidden;
-}
-
-/* Right side: the candidate's camera as the video preview, Monica as a PiP. */
-.split-container .stage-room {
-  position: relative;
-}
-
-.split-container .stage-room .tile-self {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-.split-container .stage-room .tile-self .tile-video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.split-container .stage-room .tile-monica.is-pip {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  width: 176px;
-  height: 176px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  border: 1px solid var(--mx-line-2);
-  background: var(--mx-surface-2);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-}
-
-/* Two video tiles: Monica (AI) + the candidate. */
-.split-container .tiles {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  flex: 0 0 clamp(300px, 34%, 460px);
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   padding: 12px;
-  min-height: 0;
-}
-
-.split-container .tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--mx-line);
-  border-radius: 12px;
-  background:
-    radial-gradient(120% 120% at 30% 0%, rgba(99, 102, 241, 0.16), transparent 55%),
-    var(--mx-surface-2);
+  background: #000;
+  border: none;
+  border-radius: 0;
   overflow: hidden;
 }
 
-.split-container .tile-video {
+.split-container .stage-room .tile {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  background: #101114;
+  overflow: hidden;
+}
+
+.split-container .stage-room .tile-video {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.split-container .tile-avatar {
-  display: grid;
-  place-items: center;
+.split-container .stage-room .tile-avatar {
   width: 96px;
   height: 96px;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--mx-blue), #6366f1);
+  background: linear-gradient(135deg, #1a73e8, #6366f1);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
   color: #fff;
   font-size: 40px;
   font-weight: 700;
+  display: grid;
+  place-items: center;
 }
 
-.split-container .monica-avatar {
-  width: 128px;
-  height: 128px;
+.split-container .stage-room .monica-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
   object-fit: cover;
-  background: #fff;
+  background: #0b0d12;
 }
 
-.split-container .tile-monica.is-speaking .monica-avatar {
+.split-container .stage-room .tile-monica.is-speaking .monica-avatar {
   animation: mx-halo 1.6s infinite ease-in-out;
 }
 
-.split-container .tile-name {
+.split-container .stage-room .tile-name {
   position: absolute;
   left: 12px;
   bottom: 12px;
   max-width: calc(100% - 24px);
-  padding: 4px 12px;
-  border-radius: 6px;
-  background: rgba(32, 33, 36, 0.8);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(18, 20, 24, 0.82);
+  color: #e8eaed;
+  font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.split-container .tile-speaking {
+.split-container .stage-room .tile-mic {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 4px 12px;
-  border: 1px solid rgba(138, 180, 248, 0.5);
-  border-radius: 999px;
-  background: rgba(26, 115, 232, 0.2);
-  color: var(--mx-blue-l);
-  font-size: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(18, 20, 24, 0.82);
+  color: #9aa0a6;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
 @keyframes mx-halo {
-  0%,
-  100% {
-    box-shadow: 0 0 0 6px rgba(138, 180, 248, 0.38);
-  }
-  50% {
-    box-shadow: 0 0 0 14px rgba(138, 180, 248, 0.12);
-  }
+  0%, 100% { box-shadow: inset 0 0 0 2px rgba(138, 180, 248, 0.55); }
+  50% { box-shadow: inset 0 0 0 5px rgba(138, 180, 248, 0.18); }
 }
 
 @media (max-width: 900px) {
   .split-container {
     flex-direction: column;
   }
-
-  .split-container .chat-panel {
-    order: 0;
-  }
-
-  .split-container .tiles {
-    grid-template-columns: 1fr;
+  .split-container .stage {
+    flex: 0 0 40%;
   }
 }
 
