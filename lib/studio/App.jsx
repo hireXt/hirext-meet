@@ -1000,17 +1000,24 @@ export default function App({ initialFlow = 'demo' } = {}) {
             whiteboard only replaces the stage when the agent opens them. */}
         {!workspaceRoundActive && (
           <section className="stage stage-room" aria-label="Interview room">
-            {cameraEnabled && cameraStream ? (
-              <video ref={attachCameraPreview} autoPlay muted playsInline className="stage-video" />
-            ) : (
-              <div className="stage-avatar" aria-hidden="true">
-                {String(candidateName || 'You').trim().charAt(0).toUpperCase() || 'Y'}
+            <div className="tiles">
+              <div className={`tile tile-monica ${isSpeaking ? 'is-speaking' : ''}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="tile-avatar monica-avatar" src="/images/eco-avatar.png" alt="" />
+                <span className="tile-name">Monica · AI interviewer</span>
+                {isSpeaking && <span className="tile-speaking">Speaking…</span>}
               </div>
-            )}
-            <span className="stage-name">You</span>
-            <span className={`stage-status ${isSpeaking || isStreaming ? 'is-active' : ''}`}>
-              {isSpeaking ? 'Monica is speaking…' : isStreaming ? 'Monica is responding…' : 'Listening…'}
-            </span>
+              <div className="tile tile-self">
+                {cameraEnabled && cameraStream ? (
+                  <video ref={attachCameraPreview} autoPlay muted playsInline className="tile-video" />
+                ) : (
+                  <span className="tile-avatar">
+                    {String(candidateName || 'You').trim().charAt(0).toUpperCase() || 'Y'}
+                  </span>
+                )}
+                <span className="tile-name">You</span>
+              </div>
+            </div>
           </section>
         )}
 
