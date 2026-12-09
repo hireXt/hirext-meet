@@ -995,24 +995,21 @@ export default function App({ initialFlow = 'demo' } = {}) {
         {/* Default room: the candidate's video is the stage. The code editor or
             whiteboard only replaces the stage when the agent opens them. */}
         {!workspaceRoundActive && (
-          <section className="stage stage-room" aria-label="Interview room">
-            <div className="tiles">
-              <div className={`tile tile-monica ${isSpeaking ? 'is-speaking' : ''}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="tile-avatar monica-avatar" src="/images/eco-avatar.png" alt="" />
-                <span className="tile-name">Monica · AI interviewer</span>
-                {isSpeaking && <span className="tile-speaking">Speaking…</span>}
-              </div>
-              <div className="tile tile-self">
-                {cameraEnabled && cameraStream ? (
-                  <video ref={attachCameraPreview} autoPlay muted playsInline className="tile-video" />
-                ) : (
-                  <span className="tile-avatar">
-                    {String(candidateName || 'You').trim().charAt(0).toUpperCase() || 'Y'}
-                  </span>
-                )}
-                <span className="tile-name">You</span>
-              </div>
+          <section className="stage stage-room" aria-label="Video preview">
+            <div className="tile tile-self">
+              {cameraEnabled && cameraStream ? (
+                <video ref={attachCameraPreview} autoPlay muted playsInline className="tile-video" />
+              ) : (
+                <span className="tile-avatar">
+                  {String(candidateName || 'You').trim().charAt(0).toUpperCase() || 'Y'}
+                </span>
+              )}
+              <span className="tile-name">You</span>
+            </div>
+            <div className={`tile tile-monica is-pip ${isSpeaking ? 'is-speaking' : ''}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="tile-avatar monica-avatar" src="/images/eco-avatar.png" alt="Monica" />
+              <span className="tile-name">Monica</span>
             </div>
           </section>
         )}
