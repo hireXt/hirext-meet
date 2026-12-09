@@ -986,12 +986,6 @@ export default function App({ initialFlow = 'demo' } = {}) {
         </div>
       )}
 
-      {cameraEnabled && cameraStream && (
-        <aside className="camera-preview" aria-label="Candidate camera preview">
-          <video ref={attachCameraPreview} autoPlay muted playsInline />
-          <span className="camera-preview-label">You</span>
-        </aside>
-      )}
       {recordingUrl && !isUploading && (
         <details className="recording-playback">
           <summary>Interview recording</summary>
@@ -1002,6 +996,24 @@ export default function App({ initialFlow = 'demo' } = {}) {
         className={`split-container ${workspaceRoundActive ? 'workspace-focused' : 'chat-only'} ${chatMinimized ? 'chat-minimized' : ''} ${showWorkspaceSplit ? 'has-editor' : ''}`}
         style={{ '--editor-width': `${editorWidth}%` }}
       >
+        {/* Default room: the candidate's video is the stage. The code editor or
+            whiteboard only replaces the stage when the agent opens them. */}
+        {!workspaceRoundActive && (
+          <section className="stage stage-room" aria-label="Interview room">
+            {cameraEnabled && cameraStream ? (
+              <video ref={attachCameraPreview} autoPlay muted playsInline className="stage-video" />
+            ) : (
+              <div className="stage-avatar" aria-hidden="true">
+                {String(candidateName || 'You').trim().charAt(0).toUpperCase() || 'Y'}
+              </div>
+            )}
+            <span className="stage-name">You</span>
+            <span className={`stage-status ${isSpeaking || isStreaming ? 'is-active' : ''}`}>
+              {isSpeaking ? 'Monica is speaking…' : isStreaming ? 'Monica is responding…' : 'Listening…'}
+            </span>
+          </section>
+        )}
+
         {systemDesign.active && (
           <SystemDesignWorkspace
             key={systemDesign.questionId || 'system-design-workspace'}
