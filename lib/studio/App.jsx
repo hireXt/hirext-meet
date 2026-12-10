@@ -1159,6 +1159,18 @@ export default function App({ initialFlow = 'demo' } = {}) {
           >
             {cameraEnabled ? <Video size={20} /> : <VideoOff size={20} />}
           </button>
+          <button
+            className={`microphone-toggle ${screenShareEnabled ? 'is-enabled' : ''}`}
+            type="button"
+            onClick={toggleScreenShare}
+            aria-pressed={screenShareEnabled}
+            disabled={!screenShareSupported}
+            title={screenShareSupported
+              ? (screenShareEnabled ? 'Stop sharing your screen' : 'Share your screen')
+              : 'Screen sharing is not supported in this browser'}
+          >
+            {screenShareEnabled ? <MonitorUp size={20} /> : <MonitorOff size={20} />}
+          </button>
         </div>
         <div className="dock-right">
           <button
