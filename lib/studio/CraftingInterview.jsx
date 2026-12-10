@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 /**
  * "Crafting the interview" — animated status screen.
@@ -17,29 +17,6 @@ const STEPS = [
 ];
 
 const EASE = [0.16, 1, 0.3, 1];
-
-function TypedLine({ text }) {
-  const chars = Array.from(text);
-  return (
-    <span className="crafting-typed" aria-label={text}>
-      {chars.map((ch, i) => (
-        <motion.span
-          key={`${text}-${i}`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: i * 0.018, duration: 0.12 }}
-        >
-          {ch}
-        </motion.span>
-      ))}
-      <motion.span
-        className="crafting-caret"
-        animate={{ opacity: [1, 0.15, 1] }}
-        transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
-      />
-    </span>
-  );
-}
 
 export default function CraftingInterview() {
   const [index, setIndex] = React.useState(0);
@@ -146,19 +123,6 @@ export default function CraftingInterview() {
           })}
         </ul>
 
-        <div className="crafting-narration">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }}
-              transition={{ duration: 0.3, ease: EASE }}
-            >
-              <TypedLine text={`${STEPS[index]}…`} />
-            </motion.div>
-          </AnimatePresence>
-        </div>
       </motion.div>
     </main>
   );

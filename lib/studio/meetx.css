@@ -1690,3 +1690,51 @@ body {
   cursor: pointer;
   text-decoration: underline;
 }
+
+/* Monica as a Meet-style audio participant: circular DP + voice rings. */
+.split-container .stage-room .tile-monica.is-audio {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 120% at 50% 20%, rgba(99, 102, 241, 0.14), transparent 60%),
+    #101114;
+}
+
+.monica-dp-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+}
+
+.monica-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(138, 180, 248, 0.75);
+  pointer-events: none;
+}
+
+.monica-ring--2 {
+  border-color: rgba(167, 139, 250, 0.6);
+}
+
+.monica-dp {
+  position: relative;
+  z-index: 1;
+  width: 128px;
+  height: 128px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #1a73e8, #6366f1);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.monica-dp img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

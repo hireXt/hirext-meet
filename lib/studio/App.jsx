@@ -1,5 +1,6 @@
 import studioEnv from './studioEnv';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertCircle,
   Bot,
@@ -1051,9 +1052,37 @@ export default function App({ initialFlow = 'demo' } = {}) {
         )}
         {true && (
           <section className="stage stage-room" aria-label="Video preview">
-            <div className={`tile tile-monica ${isSpeaking ? 'is-speaking' : ''}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="tile-avatar monica-avatar" src="/images/eco-avatar.png" alt="Monica" />
+            <div className="tile tile-monica is-audio">
+              {/* Google-Meet-style audio participant: a circular DP that pulses
+                  only while Monica is speaking. */}
+              <div className="monica-dp-wrap">
+                {isSpeaking && (
+                  <>
+                    <motion.span
+                      className="monica-ring"
+                      animate={{ scale: [1, 1.5], opacity: [0.5, 0] }}
+                      transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
+                    />
+                    <motion.span
+                      className="monica-ring monica-ring--2"
+                      animate={{ scale: [1, 1.85], opacity: [0.35, 0] }}
+                      transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut', delay: 0.4 }}
+                    />
+                  </>
+                )}
+                <motion.span
+                  className="monica-dp"
+                  animate={isSpeaking
+                    ? { scale: [1, 1.06, 1] }
+                    : { scale: 1 }}
+                  transition={isSpeaking
+                    ? { duration: 1.1, repeat: Infinity, ease: 'easeInOut' }
+                    : { duration: 0.2 }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/images/eco-avatar.png" alt="Monica" />
+                </motion.span>
+              </div>
               <span className="tile-name">Monica (Interviewer)</span>
             </div>
             <div className="tile tile-self">
