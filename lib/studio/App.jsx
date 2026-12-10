@@ -26,6 +26,7 @@ import SystemDesignWorkspace from './SystemDesignWorkspace';
 import StudioErrorBoundary from './StudioErrorBoundary';
 import InterviewConcluded from './InterviewConcluded';
 import CraftingInterview from './CraftingInterview';
+import PermissionGate from './PermissionGate';
 import ModeSelector from './ModeSelector';
 import JdSetup from './jd/JdSetup';
 import JdPlanTimeline from './jd/JdPlanTimeline';
@@ -172,6 +173,9 @@ export default function App({ initialFlow = 'demo' } = {}) {
   const [candidateName, setCandidateName] = useState('');
   const [chatMinimized, setChatMinimized] = useState(false);
   const [jdSetup, setJdSetup] = useState(initialFlow === 'jd');
+  // Hand-off interviews ask for camera/mic/screen FIRST, then craft the
+  // interview. Nothing is generated until the candidate has granted access.
+  const [permissionsReady, setPermissionsReady] = useState(false);
   const cameraPreviewRef = useRef(null);
   const jdStartInFlightRef = useRef(false);
   const inactivityCountRef = useRef(0);
@@ -637,6 +641,13 @@ export default function App({ initialFlow = 'demo' } = {}) {
 
   // Interviews only live on hirext.in now, so "leave" returns the candidate to
   // the main app instead of a standalone studio landing / mode picker.
+  // Permissions were already granted on the gate, so skip the preflight dialog
+  // and start the interview as soon as the crafted payload arrives.
+  useEffect(() => {
+    if (!permissionsReady || !preflightRequest) return;
+    void confirmPreflight();
+  }, [permissionsReady, preflightRequest, confirmPreflight]);
+
   const handleExitToInterviewModes = useCallback(async () => {
     // Never block navigation on the upload: kick it off (best effort) and leave.
     void stopAndUpload().catch((error) => {
@@ -794,9 +805,15 @@ export default function App({ initialFlow = 'demo' } = {}) {
         </header>
         {/* A hand-off interview is created from hirext.in — never show the JD
             form. It renders headless (auto-start only) behind a loader. */}
-        <CraftingInterview />
+        {permissionsReady ? <CraftingInterview /> : (
+          <PermissionGate
+            onEnableDevice={enablePreflightDevice}
+            onReady={() => setPermissionsReady(true)}
+          />
+        )}
         <JdSetup
           headless
+          enabled={permissionsReady}
           onStart={(payload) => setPreflightRequest({ kind: 'jd', payload })}
           onBack={() => {
             if (typeof window !== 'undefined') {

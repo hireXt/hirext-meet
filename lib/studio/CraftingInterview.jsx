@@ -13,7 +13,7 @@ const STEPS = [
   'Crafting the interview',
   'Writing the questions',
   'Calibrating the scenario',
-  'Warming up Monica',
+  'Preparing the room',
 ];
 
 export default function CraftingInterview() {

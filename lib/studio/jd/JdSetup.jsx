@@ -38,7 +38,7 @@ function requestErrorMessage(error, fallback) {
   return message || fallback;
 }
 
-export default function JdSetup({ onStart, onBack, starting = false, headless = false }) {
+export default function JdSetup({ onStart, onBack, starting = false, headless = false, enabled = true }) {
   const [jobDescription, setJobDescription] = useState(HANDOFF.jobDescription || '');
   const [candidateProfile, setCandidateProfile] = useState(HANDOFF.candidateProfile || '');
   const [candidateName, setCandidateName] = useState(HANDOFF.candidateName || '');
@@ -141,7 +141,7 @@ export default function JdSetup({ onStart, onBack, starting = false, headless = 
   // begins without an extra click. Runs once; if the hand-off JD is too short
   // we leave the form prefilled for the candidate instead.
   useEffect(() => {
-    if (!HANDOFF.autoStart || autoStartedRef.current) return;
+    if (!enabled || !HANDOFF.autoStart || autoStartedRef.current) return;
     const text = String(HANDOFF.jobDescription || '').trim();
     if (text.length < JD_MIN_LENGTH) return;
     autoStartedRef.current = true;
