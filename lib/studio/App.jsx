@@ -210,6 +210,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
     setDiagramScene,
     requestSystemDesignReview,
     voiceEnabled,
+    stopSpeech,
     audioBlocked,
     isSpeaking,
     speakingMessageId,
@@ -528,6 +529,12 @@ export default function App({ initialFlow = 'demo' } = {}) {
   const hxtReportUrl = hxtMainSessionId
     ? `${HIREXT_APP_URL}/mock-interviews/result/${hxtMainSessionId}`
     : null;
+
+  // Once the interview concludes, Monica must stop talking immediately — she
+  // used to keep speaking over the Interview Concluded screen.
+  useEffect(() => {
+    if (reportComplete) stopSpeech();
+  }, [reportComplete, stopSpeech]);
 
   const [redirectIn, setRedirectIn] = useState(0);
   useEffect(() => {
