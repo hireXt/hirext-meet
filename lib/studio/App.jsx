@@ -24,6 +24,7 @@ import ChatWindow from './ChatWindow';
 import SplitPane from './SplitPane';
 import SystemDesignWorkspace from './SystemDesignWorkspace';
 import StudioErrorBoundary from './StudioErrorBoundary';
+import InterviewConcluded from './InterviewConcluded';
 import ModeSelector from './ModeSelector';
 import JdSetup from './jd/JdSetup';
 import JdPlanTimeline from './jd/JdPlanTimeline';
@@ -200,6 +201,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
     setDiagramScene,
     requestSystemDesignReview,
     voiceEnabled,
+    audioBlocked,
     isSpeaking,
     speakingMessageId,
     interviewerAudioStream,
@@ -805,91 +807,29 @@ export default function App({ initialFlow = 'demo' } = {}) {
   }
 
   if (phase === 'report') {
+    const durationLabel = (() => {
+      const started = jdState?.createdAt || null;
+      const began = started ? new Date(started).getTime() : 0;
+      const ms = began ? Date.now() - began : 0;
+      if (!ms || ms < 0) return '';
+      const total = Math.floor(ms / 1000);
+      const m = Math.floor(total / 60);
+      const s2 = total % 60;
+      return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}`;
+    })();
     return (
       <div className="app">
-        <header className="toolbar">
-          <div className="toolbar-brand">
-            <span className="brand-mark" aria-hidden="true"><Code size={18} /></span>
-            <span className="brand-copy">
-              <strong>Interview report</strong>
-              <small>{reportComplete ? 'Session complete' : 'Wrapping up the session'}</small>
-            </span>
-          </div>
-          <div className="toolbar-actions">
-            {isUploading && (
-              <div className="rec-badge is-uploading" role="status">
-                <span>Uploading recording...</span>
-              </div>
-            )}
-            {recordingUrl && !isUploading && (
-              <>
-                <a className="recording-link" href={recordingUrl} target="_blank" rel="noreferrer">
-                  Recording ready
-                </a>
-                <a
-                  className="recording-link recording-download"
-                  href={`${recordingUrl}?download=1`}
-                  download="hirext-interview-recording"
-                >
-                  Download recording
-                </a>
-              </>
-            )}
-          </div>
-        </header>
-        {recordingError && (
-          <div className="jd-error-banner" role="alert">
-            <AlertCircle size={16} />
-            <span>Recording error: {recordingError}</span>
-          </div>
-        )}
-        <main className="report-page">
-          <div className="report-page-intro">
-            <p className="report-page-eyebrow">
-              {reportComplete ? 'Interview complete' : 'Ending interview'}
-            </p>
-            <h1>{reportComplete ? 'Your final report' : 'Wrapping up your interview'}</h1>
-            <p>
-              {reportComplete
-                ? (isUploading
-                  ? `Saving your video (${uploadPercent}%) — your report is already ready.`
-                  : (hxtReportUrl
-                    ? `Opening your report on hireXt${redirectIn > 0 ? ` in ${redirectIn}s` : '…'}`
-                    : 'The interview has ended. Your report is being prepared.'))
-                : 'Saving the session and preparing the report card. Keep this page open; it will update automatically.'}
-            </p>
-          </div>
-          <div className="final-report-card" style={{ textAlign: 'center', padding: '32px 24px' }}>
-            {reportBusy ? (
-              <p>Preparing your report…</p>
-            ) : reportCardError ? (
-              <p>{reportCardError}</p>
-            ) : (
-              <p>Your interview report is ready in the hireXt app.</p>
-            )}
-          </div>
-          <div className="report-page-actions">
-            {hxtReportUrl && reportComplete && (
-              <a
-                className="toggle-btn"
-                href={hxtReportUrl}
-                title="Open your report in the hireXt app"
-                style={{ textDecoration: 'none' }}
-              >
-                <ExternalLink size={15} />
-                <span>View report on HireXt</span>
-              </a>
-            )}
-            <button
-              className="toggle-btn"
-              onClick={handleExitToInterviewModes}
-              title="Return to your interviews on hireXt"
-            >
-              <LogOut size={15} />
-              <span>Back to hireXt</span>
-            </button>
-          </div>
-        </main>
+        <InterviewConcluded
+          candidateName={candidateName}
+          title={jdState?.plan?.rounds?.[0]?.name ? 'Interview assessment' : 'Interview assessment'}
+          durationLabel={durationLabel}
+          statusLabel={reportComplete ? 'Submitted' : 'Submitting…'}
+          countdown={redirectIn}
+          onViewReport={() => {
+            if (hxtReportUrl) window.location.assign(hxtReportUrl);
+          }}
+          onLeave={handleExitToInterviewModes}
+        />
         {preflightDialog}
       </div>
     );
@@ -1054,6 +994,20 @@ export default function App({ initialFlow = 'demo' } = {}) {
       >
         {/* Room only: the video preview on the right, transcript on the left.
             The coding editor and whiteboard are removed. */}
+        {audioBlocked && (
+          <button
+            type="button"
+            className="audio-unlock"
+            onClick={() => {
+              // Any interaction resumes the suspended AudioContext.
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new Event('pointerdown'));
+              }
+            }}
+          >
+            🔈 Tap to enable sound
+          </button>
+        )}
         {true && (
           <section className="stage stage-room" aria-label="Video preview">
             <div className="tile tile-self">

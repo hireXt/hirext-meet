@@ -1011,3 +1011,213 @@ body {
 .dock-center .microphone-toggle:not(.is-enabled):hover {
   background: #b3261e;
 }
+
+/* ------------------------------------------------ Interview Concluded ---- */
+.concluded {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 40px;
+  padding: 64px clamp(32px, 6vw, 96px);
+  background: #050506;
+  color: #f1f3f4;
+  overflow: hidden;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.concluded-glow {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 80%;
+  background:
+    radial-gradient(60% 60% at 20% 30%, rgba(167, 139, 250, 0.18), transparent 70%),
+    radial-gradient(50% 50% at 75% 20%, rgba(34, 211, 238, 0.10), transparent 70%);
+  pointer-events: none;
+}
+
+.concluded-left {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.concluded-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.concluded-mark {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ff7a59, #f34bb5 45%, #245bff);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.concluded-by {
+  color: #9aa0a6;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.concluded-title {
+  margin: 0;
+  font-size: clamp(38px, 6vw, 76px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  background-image: linear-gradient(100deg, #ff7a59 0%, #f34bb5 38%, #a78bfa 68%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.concluded-sub {
+  margin: 18px 0 0;
+  max-width: 520px;
+  color: #9aa0a6;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.concluded-sub strong {
+  color: #e8eaed;
+}
+
+.concluded-card {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 100%);
+  justify-self: end;
+  padding: 26px 26px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 18px;
+  background: #0d0e11;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.concluded-card-top {
+  position: absolute;
+  top: -1px;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7a59, #f34bb5, #245bff, #22d3ee);
+}
+
+.concluded-rows {
+  margin: 6px 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.concluded-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.concluded-rows dt {
+  color: #8b9099;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.concluded-rows dd {
+  margin: 0;
+  color: #f1f3f4;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.concluded-duration {
+  color: #f34bb5 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.concluded-status {
+  color: #60a5fa !important;
+}
+
+.concluded-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.concluded-primary,
+.concluded-secondary {
+  flex: 1 1 0;
+  height: 46px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.concluded-primary {
+  border: none;
+  background: #fff;
+  color: #101114;
+}
+
+.concluded-primary:hover {
+  background: #e8eaed;
+}
+
+.concluded-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #e8eaed;
+}
+
+.concluded-secondary:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 900px) {
+  .concluded {
+    grid-template-columns: 1fr;
+    padding: 40px 24px;
+    gap: 28px;
+  }
+  .concluded-card {
+    justify-self: start;
+  }
+}
+
+/* Audio-unlock prompt: the interview autostarts from hirext.in, so the browser
+   has not seen a gesture on this origin and blocks the interviewer's voice. */
+.audio-unlock {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(138, 180, 248, 0.5);
+  border-radius: 9999px;
+  background: #1a73e8;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(26, 115, 232, 0.4);
+}
