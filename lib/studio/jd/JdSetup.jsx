@@ -165,8 +165,11 @@ export default function JdSetup({ onStart, onBack, starting = false, headless = 
     if (text.length < JD_MIN_LENGTH) return;
     autoStartedRef.current = true;
     void analyzeAndStart(text, HANDOFF.jdFilename || '');
+    // MUST depend on `enabled`: the effect first runs on mount while the
+    // permission gate is still open (enabled === false) and would otherwise
+    // never re-run, leaving the candidate stuck on "preparing".
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled]);
 
   if (headless) return null;
 
