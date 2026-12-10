@@ -49,9 +49,9 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
   const [running, setRunning] = React.useState(false);
   const startedRef = React.useRef(false);
 
-  // Camera + microphone are required. Screen sharing needs a manual click and
-  // can be started later from the meeting dock, so it must never block entry.
-  const REQUIRED = ['camera', 'microphone'];
+  // All three are required before the candidate enters the meeting room.
+  // 'skipped' only happens when the browser cannot do the device at all.
+  const REQUIRED = ['camera', 'microphone', 'screen'];
   const allReady = REQUIRED.every(
     (key) => status[key] === 'ready' || status[key] === 'skipped',
   );
@@ -98,6 +98,8 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
         if (cancelled) return;
         // Screen sharing needs a click in every browser.
         if (item.key === 'screen') {
+          // Browsers only open the screen picker from a real click, so wait for
+          // the candidate to press "Share screen".
           setStatus((current) => ({ ...current, screen: 'idle' }));
           continue;
         }
@@ -187,24 +189,6 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
                     >
                       ✓ On
                     </motion.span>
-                  ) : item.key === 'screen' ? (
-                    <div className="perm-screen-actions">
-                      <button
-                        type="button"
-                        className="perm-btn"
-                        onClick={() => enable(item.key)}
-                        disabled={state === 'working'}
-                      >
-                        {state === 'working' ? 'Enabling…' : 'Share'}
-                      </button>
-                      <button
-                        type="button"
-                        className="perm-skip"
-                        onClick={() => setStatus((current) => ({ ...current, screen: 'skipped' }))}
-                      >
-                        Later
-                      </button>
-                    </div>
                   ) : (
                     <button
                       type="button"
@@ -212,7 +196,11 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
                       onClick={() => enable(item.key)}
                       disabled={state === 'working'}
                     >
-                      {state === 'working' ? 'Enabling…' : state === 'error' ? 'Retry' : 'Enable'}
+                      {state === 'working'
+                        ? 'Enabling…'
+                        : state === 'error'
+                          ? 'Retry'
+                          : item.key === 'screen' ? 'Share screen' : 'Enable'}
                     </button>
                   )}
                 </div>
@@ -230,7 +218,9 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
           <span className={`perm-status ${allReady ? 'is-ready' : ''}`}>
             {allReady
               ? 'All set — starting your interview'
-              : running ? 'Turning things on…' : 'Camera and microphone are required'}
+              : running
+                ? 'Turning things on…'
+                : 'Camera, microphone and screen are required to start'}
           </span>
           <AnimatePresence>
             {allReady && (
