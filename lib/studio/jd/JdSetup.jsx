@@ -33,12 +33,12 @@ function requestErrorMessage(error, fallback) {
   }
   const message = String(error?.message || '');
   if (/failed to fetch|networkerror|load failed|err_connection|err_name_not_resolved/i.test(message)) {
-    return `Unable to reach the interview backend at ${AGUI_URL}. Start the backend with backend/start.ps1 and verify it is listening on port 8000.`;
+    return 'The interview service is not reachable right now. Please retry in a moment.';
   }
   return message || fallback;
 }
 
-export default function JdSetup({ onStart, onBack, starting = false }) {
+export default function JdSetup({ onStart, onBack, starting = false, headless = false }) {
   const [jobDescription, setJobDescription] = useState(HANDOFF.jobDescription || '');
   const [candidateProfile, setCandidateProfile] = useState(HANDOFF.candidateProfile || '');
   const [candidateName, setCandidateName] = useState(HANDOFF.candidateName || '');
@@ -148,6 +148,8 @@ export default function JdSetup({ onStart, onBack, starting = false }) {
     void analyzeAndStart(text, HANDOFF.jdFilename || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (headless) return null;
 
   return (
     <main className="jd-setup-page">

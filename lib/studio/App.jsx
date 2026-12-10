@@ -791,10 +791,19 @@ export default function App({ initialFlow = 'demo' } = {}) {
             <span className="mode-badge">interview</span>
           </div>
         </header>
+        {/* A hand-off interview is created from hirext.in — never show the JD
+            form. It renders headless (auto-start only) behind a loader. */}
+        <main className="jd-crafting" role="status" aria-live="polite">
+          <div className="jd-crafting-card">
+            <span className="jd-crafting-spinner" aria-hidden="true" />
+            <h1>Preparing your interview</h1>
+            <p>Monica is building your questions. This takes a few seconds.</p>
+          </div>
+        </main>
         <JdSetup
+          headless
           onStart={(payload) => setPreflightRequest({ kind: 'jd', payload })}
           onBack={() => {
-            // No standalone studio landing — go back to hirext.in instead.
             if (typeof window !== 'undefined') {
               window.location.assign(`${HIREXT_APP_URL}/mock-interviews`);
             }
