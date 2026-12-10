@@ -7,6 +7,7 @@ import {
   Code,
   ExternalLink,
   LogOut,
+  PhoneOff,
   Maximize2,
   Mic,
   MicOff,
@@ -499,6 +500,20 @@ export default function App({ initialFlow = 'demo' } = {}) {
   // The candidate's report lives in the main hireXt app. Once the interview
   // concludes we send them there automatically (with a short countdown so the
   // write-back can land first); the button stays as a manual fallback.
+  // Meeting clock + room code for the bottom bar.
+  const [clock, setClock] = useState(() =>
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }));
+  useEffect(() => {
+    const id = setInterval(() => {
+      setClock(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }));
+    }, 15000);
+    return () => clearInterval(id);
+  }, []);
+  const roomCode = (() => {
+    const raw = String(sessionId || '').replace(/[^a-z0-9]/gi, '').slice(-9).toUpperCase();
+    return raw ? raw.replace(/(.{3})(?=.)/g, '$1-') : '';
+  })();
+
   const hxtReportUrl = hxtMainSessionId
     ? `${HIREXT_APP_URL}/mock-interviews/result/${hxtMainSessionId}`
     : null;
@@ -1114,10 +1129,14 @@ export default function App({ initialFlow = 'demo' } = {}) {
 
       <footer className="control-dock" aria-label="Interview controls">
         <div className="dock-left">
+          <span className="dock-meta">
+            {clock}
+            {roomCode ? ` | ${roomCode}` : ''}
+          </span>
           {(isRecording || isUploading) && (
             <span className="dock-recording">
               <i />
-              <span>{isUploading ? `Saving video ${uploadPercent}%` : 'Recording'}</span>
+              <span>{isUploading ? `Saving ${uploadPercent}%` : 'Recording'}</span>
             </span>
           )}
         </div>
@@ -1148,7 +1167,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
             onClick={handleEndInterview}
             title="Leave the meeting and prepare the report"
           >
-            <LogOut size={18} />
+            <PhoneOff size={18} />
             <span>Leave Meeting</span>
           </button>
         </div>

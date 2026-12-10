@@ -979,3 +979,35 @@ body {
 .leave-meeting:hover {
   background: #b3261e;
 }
+
+
+/* Bottom-bar meeting meta: 13:45 | VGX-TTY-OPD */
+.dock-meta {
+  color: #e8eaed;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Muted mic/camera read red, like the reference. */
+.dock-center .microphone-toggle {
+  width: 56px;
+  height: 52px;
+  border-radius: 9999px;
+  background: #3c4043;
+  color: #fff;
+}
+
+.dock-center .microphone-toggle:not(.is-enabled) {
+  background: #d93025;
+  color: #fff;
+}
+
+.dock-center .microphone-toggle:hover {
+  background: #4a4d51;
+}
+
+.dock-center .microphone-toggle:not(.is-enabled):hover {
+  background: #b3261e;
+}
