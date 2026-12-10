@@ -1113,6 +1113,14 @@ export default function App({ initialFlow = 'demo' } = {}) {
       </main>
 
       <footer className="control-dock" aria-label="Interview controls">
+        <div className="dock-left">
+          {(isRecording || isUploading) && (
+            <span className="dock-recording">
+              <i />
+              <span>{isUploading ? `Saving video ${uploadPercent}%` : 'Recording'}</span>
+            </span>
+          )}
+        </div>
         <div className="dock-center">
           <button
             className={`microphone-toggle ${microphoneEnabled ? 'is-enabled' : ''} ${['detecting-speech', 'recording'].includes(microphoneStatus) ? 'is-detecting' : ''}`}
@@ -1132,12 +1140,16 @@ export default function App({ initialFlow = 'demo' } = {}) {
           >
             {cameraEnabled ? <Video size={20} /> : <VideoOff size={20} />}
           </button>
+        </div>
+        <div className="dock-right">
           <button
-            className="toggle-btn end-interview-btn"
+            type="button"
+            className="leave-meeting"
             onClick={handleEndInterview}
-            title="End the interview"
+            title="Leave the meeting and prepare the report"
           >
-            <LogOut size={20} />
+            <LogOut size={18} />
+            <span>Leave Meeting</span>
           </button>
         </div>
       </footer>
