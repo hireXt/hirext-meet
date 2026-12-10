@@ -170,7 +170,9 @@ export default function App({ initialFlow = 'demo' } = {}) {
   const [editorWidth, setEditorWidth] = useState(55);
   const [startingInterview, setStartingInterview] = useState(false);
   const [preflightRequest, setPreflightRequest] = useState(null);
-  const [candidateName, setCandidateName] = useState('');
+  const [candidateName, setCandidateName] = useState(
+    String(INTERVIEW_CONTEXT.candidateName || '').trim(),
+  );
   const [chatMinimized, setChatMinimized] = useState(false);
   const [jdSetup, setJdSetup] = useState(initialFlow === 'jd');
   // Hand-off interviews ask for camera/mic/screen FIRST, then craft the
@@ -1049,6 +1051,11 @@ export default function App({ initialFlow = 'demo' } = {}) {
         )}
         {true && (
           <section className="stage stage-room" aria-label="Video preview">
+            <div className={`tile tile-monica ${isSpeaking ? 'is-speaking' : ''}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="tile-avatar monica-avatar" src="/images/eco-avatar.png" alt="Monica" />
+              <span className="tile-name">Monica (Interviewer)</span>
+            </div>
             <div className="tile tile-self">
               {cameraEnabled && cameraStream ? (
                 <video ref={attachCameraPreview} autoPlay muted playsInline className="tile-video" />
@@ -1059,11 +1066,6 @@ export default function App({ initialFlow = 'demo' } = {}) {
               )}
               <span className="tile-name">{candidateName ? `${candidateName} (You)` : 'You'}</span>
               <span className="tile-mic">{microphoneEnabled ? 'Mic: On' : 'Mic: Off'}</span>
-            </div>
-            <div className={`tile tile-monica is-pip ${isSpeaking ? 'is-speaking' : ''}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="tile-avatar monica-avatar" src="/images/eco-avatar.png" alt="Monica" />
-              <span className="tile-name">Monica</span>
             </div>
           </section>
         )}
