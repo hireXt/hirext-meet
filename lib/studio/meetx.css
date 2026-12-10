@@ -1569,3 +1569,105 @@ body {
   border-radius: 999px;
   background: linear-gradient(90deg, #ff7a59, #f34bb5, #245bff, #22d3ee);
 }
+
+/* ------------------------------------- Crafting: professional motion ---- */
+.crafting-blob {
+  position: absolute;
+  width: 42vw;
+  height: 42vw;
+  border-radius: 999px;
+  filter: blur(90px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.crafting-blob-a {
+  top: -14vw;
+  left: -10vw;
+  background: radial-gradient(circle, rgba(243, 75, 181, 0.55), transparent 65%);
+}
+
+.crafting-blob-b {
+  bottom: -18vw;
+  right: -12vw;
+  background: radial-gradient(circle, rgba(36, 91, 255, 0.5), transparent 65%);
+}
+
+.crafting-orb {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+
+.crafting-orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: conic-gradient(from 0deg, #ff7a59, #f34bb5, #a78bfa, #22d3ee, #ff7a59);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+}
+
+.crafting-orb-core {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff7a59, #f34bb5 50%, #245bff);
+  box-shadow: 0 0 26px rgba(167, 139, 250, 0.6);
+}
+
+.crafting-title {
+  background-size: 200% 100%;
+  background-repeat: repeat;
+}
+
+.crafting-step {
+  position: relative;
+  overflow: hidden;
+}
+
+.crafting-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 1.5px;
+  width: 100%;
+  transform-origin: left center;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a78bfa, #22d3ee);
+  opacity: 0.7;
+}
+
+.crafting-typed {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.crafting-caret {
+  display: inline-block;
+  width: 2px;
+  height: 13px;
+  margin-left: 3px;
+  background: #a78bfa;
+  vertical-align: -2px;
+}
+
+/* ------------------------------------- Concluded: word headline ---- */
+.concluded-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.28em;
+}
+
+.concluded-word {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  background-image: linear-gradient(100deg, #ff7a59 0%, #f34bb5 38%, #a78bfa 68%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}

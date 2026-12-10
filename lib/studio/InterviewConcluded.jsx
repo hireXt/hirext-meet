@@ -4,10 +4,22 @@ import * as React from 'react';
 import { motion } from 'framer-motion';
 
 /**
- * "Interview Concluded" screen, matching the older meeXt design: a dark room
- * with a soft violet glow, the gradient headline on the left and a summary card
- * on the right. Animated with framer-motion.
+ * "Interview Concluded" — animated finish screen.
+ * Word-by-word gradient headline, spring card entrance, staggered summary rows
+ * and tactile buttons.
  */
+const EASE = [0.16, 1, 0.3, 1];
+
+const container = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+};
+
+const rowIn = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
+};
+
 export default function InterviewConcluded({
   candidateName = '',
   title = '',
@@ -18,36 +30,56 @@ export default function InterviewConcluded({
   onLeave,
 }) {
   const name = String(candidateName || '').trim();
+  const words = 'Interview Concluded'.split(' ');
 
   return (
     <div className="concluded">
-      <div className="concluded-glow" aria-hidden="true" />
+      <motion.div
+        className="concluded-glow"
+        animate={{ opacity: [0.7, 1, 0.7], scale: [1, 1.06, 1] }}
+        transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+        aria-hidden="true"
+      />
 
       <motion.div
         className="concluded-left"
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        variants={container}
+        initial="hidden"
+        animate="show"
       >
-        <div className="concluded-brand">
-          <span className="concluded-mark" aria-hidden="true">hireXt</span>
+        <motion.div className="concluded-brand" variants={rowIn}>
+          <motion.span
+            className="concluded-mark"
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+            aria-hidden="true"
+          >
+            hireXt
+          </motion.span>
           <span className="concluded-by">meeXt by HireXt</span>
-        </div>
+        </motion.div>
 
-        <motion.h1
-          className="concluded-title"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-        >
-          Interview Concluded
-        </motion.h1>
+        <h1 className="concluded-title">
+          {words.map((word, i) => (
+            <motion.span
+              key={word}
+              className="concluded-word"
+              initial={{ opacity: 0, y: 26, rotateX: -35 }}
+              animate={{ opacity: 1, y: 0, rotateX: 0 }}
+              transition={{ delay: 0.15 + i * 0.12, duration: 0.6, ease: EASE }}
+            >
+              {word}
+              {i < words.length - 1 ? '\u00A0' : ''}
+            </motion.span>
+          ))}
+        </h1>
 
         <motion.p
           className="concluded-sub"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.35, duration: 0.5 }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.55, duration: 0.5, ease: EASE }}
         >
           Thank you{name ? <>, <strong>{name}</strong></> : null}. Your interview
           responses have been submitted.
@@ -56,37 +88,66 @@ export default function InterviewConcluded({
 
       <motion.aside
         className="concluded-card"
-        initial={{ opacity: 0, x: 24 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.2, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        initial={{ opacity: 0, x: 36, rotate: 1.5 }}
+        animate={{ opacity: 1, x: 0, rotate: 0 }}
+        transition={{ delay: 0.25, duration: 0.65, ease: EASE }}
       >
-        <div className="concluded-card-top" aria-hidden="true" />
-        <dl className="concluded-rows">
-          <div>
+        <motion.div
+          className="concluded-card-top"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.5, duration: 0.7, ease: EASE }}
+          aria-hidden="true"
+        />
+        <motion.dl
+          className="concluded-rows"
+          variants={container}
+          initial="hidden"
+          animate="show"
+        >
+          <motion.div variants={rowIn}>
             <dt>Session</dt>
             <dd>{title || 'Interview assessment'}</dd>
-          </div>
-          <div>
+          </motion.div>
+          <motion.div variants={rowIn}>
             <dt>Candidate</dt>
             <dd>{name || 'Candidate'}</dd>
-          </div>
-          <div>
+          </motion.div>
+          <motion.div variants={rowIn}>
             <dt>Total Duration</dt>
             <dd className="concluded-duration">{durationLabel || '—'}</dd>
-          </div>
-          <div>
+          </motion.div>
+          <motion.div variants={rowIn}>
             <dt>Status</dt>
             <dd className="concluded-status">{statusLabel}</dd>
-          </div>
-        </dl>
-        <div className="concluded-actions">
-          <button type="button" className="concluded-primary" onClick={onViewReport}>
+          </motion.div>
+        </motion.dl>
+
+        <motion.div
+          className="concluded-actions"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.75, duration: 0.45, ease: EASE }}
+        >
+          <motion.button
+            type="button"
+            className="concluded-primary"
+            onClick={onViewReport}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+          >
             {countdown > 0 ? `View Report (${countdown})` : 'View Report'}
-          </button>
-          <button type="button" className="concluded-secondary" onClick={onLeave}>
+          </motion.button>
+          <motion.button
+            type="button"
+            className="concluded-secondary"
+            onClick={onLeave}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+          >
             Leave
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       </motion.aside>
     </div>
   );
