@@ -176,6 +176,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
   // Hand-off interviews ask for camera/mic/screen FIRST, then craft the
   // interview. Nothing is generated until the candidate has granted access.
   const [permissionsReady, setPermissionsReady] = useState(false);
+  const [craftingError, setCraftingError] = useState('');
   const cameraPreviewRef = useRef(null);
   const jdStartInFlightRef = useRef(false);
   const inactivityCountRef = useRef(0);
@@ -805,15 +806,32 @@ export default function App({ initialFlow = 'demo' } = {}) {
         </header>
         {/* A hand-off interview is created from hirext.in — never show the JD
             form. It renders headless (auto-start only) behind a loader. */}
-        {permissionsReady ? <CraftingInterview /> : (
+        {!permissionsReady ? (
           <PermissionGate
             onEnableDevice={enablePreflightDevice}
             onReady={() => setPermissionsReady(true)}
           />
+        ) : craftingError ? (
+          <main className="crafting">
+            <div className="crafting-card">
+              <h1 className="crafting-title">Could not prepare the interview</h1>
+              <p style={{ color: '#9aa0a6', fontSize: 14 }}>{craftingError}</p>
+              <button
+                type="button"
+                className="perm-btn"
+                onClick={() => window.location.reload()}
+              >
+                Retry
+              </button>
+            </div>
+          </main>
+        ) : (
+          <CraftingInterview />
         )}
         <JdSetup
           headless
           enabled={permissionsReady}
+          onError={(message) => setCraftingError(String(message || 'Unknown error'))}
           onStart={(payload) => setPreflightRequest({ kind: 'jd', payload })}
           onBack={() => {
             if (typeof window !== 'undefined') {

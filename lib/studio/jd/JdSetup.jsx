@@ -38,7 +38,7 @@ function requestErrorMessage(error, fallback) {
   return message || fallback;
 }
 
-export default function JdSetup({ onStart, onBack, starting = false, headless = false, enabled = true }) {
+export default function JdSetup({ onStart, onBack, starting = false, headless = false, enabled = true, onError }) {
   const [jobDescription, setJobDescription] = useState(HANDOFF.jobDescription || '');
   const [candidateProfile, setCandidateProfile] = useState(HANDOFF.candidateProfile || '');
   const [candidateName, setCandidateName] = useState(HANDOFF.candidateName || '');
@@ -79,27 +79,46 @@ export default function JdSetup({ onStart, onBack, starting = false, headless = 
     const validation = validateJdText(text);
     if (!validation.ok) {
       setError(validation.error);
+      onError?.(validation.error);
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`${AGUI_URL}/jd/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          job_description: validation.normalized,
-          candidate_profile: candidateProfile,
-        }),
-        signal: AbortSignal.timeout(JD_REQUEST_TIMEOUT_MS),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload.detail || `JD analysis failed (${response.status})`);
+      // The backend pod can be briefly unavailable (deploy/restart). Retry a
+      // few times before showing an error so the candidate is not stuck.
+      let response = null;
+      let payload = {};
+      let lastError = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (attempt) await new Promise((r) => setTimeout(r, 2500 * attempt));
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          const res = await fetch(`${AGUI_URL}/jd/analyze`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              job_description: validation.normalized,
+              candidate_profile: candidateProfile,
+            }),
+            signal: AbortSignal.timeout(JD_REQUEST_TIMEOUT_MS),
+          });
+          // eslint-disable-next-line no-await-in-loop
+          const body = await res.json().catch(() => ({}));
+          if (res.ok) { response = res; payload = body; break; }
+          lastError = new Error(body.detail || `JD analysis failed (${res.status})`);
+          // 4xx is a real problem; only retry 5xx / network.
+          if (res.status < 500) break;
+        } catch (error) {
+          lastError = error;
+        }
       }
+      if (!response) throw lastError || new Error('JD analysis failed');
       await startFromAnalysis(payload, validation.normalized, filename);
     } catch (caught) {
-      setError(requestErrorMessage(caught, 'Unable to analyze the job description.'));
+      const message = requestErrorMessage(caught, 'Unable to analyze the job description.');
+      setError(message);
+      onError?.(message);
     } finally {
       setBusy(false);
     }
