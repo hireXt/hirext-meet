@@ -49,7 +49,12 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
   const [running, setRunning] = React.useState(false);
   const startedRef = React.useRef(false);
 
-  const allReady = ITEMS.every((item) => status[item.key] === 'ready');
+  // Camera + microphone are required. Screen sharing needs a manual click and
+  // can be started later from the meeting dock, so it must never block entry.
+  const REQUIRED = ['camera', 'microphone'];
+  const allReady = REQUIRED.every(
+    (key) => status[key] === 'ready' || status[key] === 'skipped',
+  );
 
   const enable = React.useCallback(async (key) => {
     setStatus((current) => ({ ...current, [key]: 'working' }));
@@ -58,6 +63,15 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
       const result = await onEnableDevice(key);
       const ok = result !== false && result?.ok !== false;
       setStatus((current) => ({ ...current, [key]: ok ? 'ready' : 'error' }));
+      if (!ok && key !== 'screen') {
+        // Mark unsupported/denied devices as skipped so they do not block the
+        // interview; the candidate can still answer by voice.
+        setTimeout(() => {
+          setStatus((current) => (current[key] === 'error'
+            ? { ...current, [key]: 'skipped' }
+            : current));
+        }, 2500);
+      }
       if (!ok) {
         setErrors((current) => ({
           ...current,
@@ -173,6 +187,24 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
                     >
                       ✓ On
                     </motion.span>
+                  ) : item.key === 'screen' ? (
+                    <div className="perm-screen-actions">
+                      <button
+                        type="button"
+                        className="perm-btn"
+                        onClick={() => enable(item.key)}
+                        disabled={state === 'working'}
+                      >
+                        {state === 'working' ? 'Enabling…' : 'Share'}
+                      </button>
+                      <button
+                        type="button"
+                        className="perm-skip"
+                        onClick={() => setStatus((current) => ({ ...current, screen: 'skipped' }))}
+                      >
+                        Later
+                      </button>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -198,7 +230,7 @@ export default function PermissionGate({ onEnableDevice, onReady }) {
           <span className={`perm-status ${allReady ? 'is-ready' : ''}`}>
             {allReady
               ? 'All set — starting your interview'
-              : running ? 'Turning things on…' : 'Turn on all three to continue'}
+              : running ? 'Turning things on…' : 'Camera and microphone are required'}
           </span>
           <AnimatePresence>
             {allReady && (
