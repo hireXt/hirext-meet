@@ -25,6 +25,7 @@ import SplitPane from './SplitPane';
 import SystemDesignWorkspace from './SystemDesignWorkspace';
 import StudioErrorBoundary from './StudioErrorBoundary';
 import InterviewConcluded from './InterviewConcluded';
+import CraftingInterview from './CraftingInterview';
 import ModeSelector from './ModeSelector';
 import JdSetup from './jd/JdSetup';
 import JdPlanTimeline from './jd/JdPlanTimeline';
@@ -793,13 +794,7 @@ export default function App({ initialFlow = 'demo' } = {}) {
         </header>
         {/* A hand-off interview is created from hirext.in — never show the JD
             form. It renders headless (auto-start only) behind a loader. */}
-        <main className="jd-crafting" role="status" aria-live="polite">
-          <div className="jd-crafting-card">
-            <span className="jd-crafting-spinner" aria-hidden="true" />
-            <h1>Preparing your interview</h1>
-            <p>Monica is building your questions. This takes a few seconds.</p>
-          </div>
-        </main>
+        <CraftingInterview />
         <JdSetup
           headless
           onStart={(payload) => setPreflightRequest({ kind: 'jd', payload })}
