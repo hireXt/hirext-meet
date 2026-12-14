@@ -3477,41 +3477,74 @@ function EcoInterviewRoom({
  * interview feel like the same product. It is deliberately brief (~1.1s): long
  * enough to read, short enough not to feel like a loading screen.
  */
-function JoinHandoff({ camera, mic }: { camera: boolean; mic: boolean }) {
-  const items = [
-    { key: 'cam', label: camera ? 'Camera Enabled' : 'Camera Off', ok: camera },
-    { key: 'mic', label: mic ? 'Microphone Enabled' : 'Microphone Off', ok: mic },
-  ];
+function JoiningScreen({ camera, mic }: { camera: boolean; mic: boolean }) {
   return (
     <motion.div
-      className="absolute inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="absolute inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden bg-black"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.4, ease: EASE }}
     >
-      <div className="flex flex-col gap-4">
-        {items.map((it, i) => (
-          <motion.div
-            key={it.key}
-            className="flex items-center gap-3 text-sm font-medium"
-            initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.45, delay: 0.15 + i * 0.4, ease: EASE }}
-          >
-            <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full border ${
-                it.ok
-                  ? 'border-eco-accent/40 bg-eco-accent/15 text-eco-accent'
-                  : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-              }`}
-            >
-              {it.ok ? <CheckIcon size={13} /> : <WarningIcon size={13} />}
-            </span>
-            <span className="text-white/90">{it.label}</span>
-          </motion.div>
-        ))}
+      {/* Animated blob gradient in place of a spinner. */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <motion.div
+          className="absolute left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px]"
+          style={{
+            background:
+              'radial-gradient(circle at center, rgba(32,200,245,0.38), rgba(36,91,255,0.26) 45%, rgba(0,0,0,0) 70%)',
+          }}
+          animate={{ x: [-50, 70, -30, -50], y: [-30, 20, 50, -30], scale: [1, 1.16, 0.94, 1] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px]"
+          style={{
+            background:
+              'radial-gradient(circle at center, rgba(243,75,181,0.32), rgba(16,185,129,0.20) 50%, rgba(0,0,0,0) 72%)',
+          }}
+          animate={{ x: [60, -50, 30, 60], y: [30, -40, -20, 30], scale: [1, 0.9, 1.12, 1] }}
+          transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.85)_100%)]" />
       </div>
+
+      <div className="relative z-10 flex flex-col items-center gap-5 px-6 text-center">
+        <motion.span
+          className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/55"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: EASE }}
+        >
+          MeeXt · AI Interview
+        </motion.span>
+        <motion.h1
+          className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] bg-gradient-to-b from-white via-neutral-100 to-neutral-400 bg-clip-text text-transparent"
+          initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          transition={{ duration: 0.6, delay: 0.08, ease: EASE }}
+        >
+          Joining your interview…
+        </motion.h1>
+        <motion.p
+          className="max-w-md text-sm text-neutral-400"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
+        >
+          Setting up your room with Monica — this only takes a moment.
+        </motion.p>
+        <motion.p
+          className="text-[11px] text-neutral-500"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.35 }}
+        >
+          {camera ? 'Camera on' : 'Camera off'} · {mic ? 'Microphone on' : 'Microphone off'}
+        </motion.p>
+      </div>
+
+      <div className="absolute bottom-7 text-[11px] text-white/35">MeeXt by HireXt</div>
     </motion.div>
   );
 }
@@ -3552,7 +3585,7 @@ export function EcoInterview(props: EcoInterviewProps) {
   // connection cannot leave the overlay covering the UI forever.
   React.useEffect(() => {
     if (phase !== 'handoff') return;
-    const t = setTimeout(() => setPhase('morph'), 1300);
+    const t = setTimeout(() => setPhase('morph'), 700);
     return () => clearTimeout(t);
   }, [phase]);
 
@@ -3630,11 +3663,11 @@ export function EcoInterview(props: EcoInterviewProps) {
           )}
         </AnimatePresence>
 
-        {/* Device confirmation, then the video travels into place. */}
+        {/* Themed joining/loading screen — covers the whole connect until live. */}
         <AnimatePresence>
-          {phase === 'handoff' && (
-            <JoinHandoff
-              key="handoff"
+          {(phase === 'handoff' || phase === 'morph') && (
+            <JoiningScreen
+              key="joining"
               camera={userChoices.videoEnabled}
               mic={userChoices.audioEnabled}
             />
