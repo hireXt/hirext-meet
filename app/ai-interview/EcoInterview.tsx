@@ -1125,6 +1125,13 @@ function EcoInterviewRoom({
   const secondsRef = React.useRef(seconds);
   secondsRef.current = seconds;
   const [sharing, setSharing] = React.useState(false);
+  // Transcript turns streamed by the interview-3.0 agent as data messages on the
+  // 'iv3-transcript' topic. Pipecat's Sarvam STT does not publish LiveKit caption
+  // segments, and anything the agent publishes is attributed to Monica — so the
+  // agent sends an explicit role and we render each line with the right speaker.
+  const [bridgeLines, setBridgeLines] = React.useState<
+    { id: string; text: string; identity: string }[]
+  >([]);
   // Set when the automatic picker is refused (browser needs a user gesture), so
   // the share banner is surfaced instead of leaving the candidate stuck.
   const [sharePromptVisible, setSharePromptVisible] = React.useState(false);
@@ -1654,13 +1661,15 @@ function EcoInterviewRoom({
             ? 'Thinking'
             : 'Listening';
 
-  const lines = (transcriptions as any[])
-    .map((t, idx) => ({
-      id: String(t?.id || `real-${idx}`),
-      text: String(t?.text ?? '').trim(),
-      identity: String(t?.participantInfo?.identity ?? t?.participantIdentity ?? ''),
-    }))
-    .filter((l) => l.text);
+  const lines = bridgeLines.length
+    ? bridgeLines
+    : (transcriptions as any[])
+        .map((t, idx) => ({
+          id: String(t?.id || `real-${idx}`),
+          text: String(t?.text ?? '').trim(),
+          identity: String(t?.participantInfo?.identity ?? t?.participantIdentity ?? ''),
+        }))
+        .filter((l) => l.text);
 
   const isEco = (id: string) => id === ECO_IDENTITY || id.startsWith('agent') || id === 'eco';
 
@@ -1799,6 +1808,31 @@ function EcoInterviewRoom({
       _kind?: unknown,
       topic?: string,
     ) => {
+      if (topic === 'iv3-transcript') {
+        try {
+          const m = JSON.parse(new TextDecoder().decode(payload)) as {
+            type?: string;
+            role?: string;
+            text?: string;
+            seq?: number;
+          };
+          if (m?.type === 'transcript' && typeof m.text === 'string' && m.text.trim()) {
+            setBridgeLines((prev) =>
+              [
+                ...prev,
+                {
+                  id: String(m.seq ?? `${Date.now()}-${prev.length}`),
+                  text: m.text!.trim(),
+                  identity: m.role === 'assistant' ? ECO_IDENTITY : 'candidate',
+                },
+              ].slice(-40),
+            );
+          }
+        } catch {
+          /* ignore malformed payloads */
+        }
+        return;
+      }
       if (topic && topic !== 'eco-screen-share') return;
       let msg: { type?: string; device?: string } | null = null;
       try {
