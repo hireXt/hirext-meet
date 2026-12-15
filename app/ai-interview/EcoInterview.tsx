@@ -2692,7 +2692,7 @@ function EcoInterviewRoom({
               {/* Flowing Transcript Dialogue Stream */}
               <div
                 ref={transcriptContainerRef}
-                className="relative flex flex-col justify-center gap-5 overflow-hidden flex-1 py-4"
+                className="relative flex flex-col justify-center gap-5 overflow-y-auto flex-1 py-4"
               >
                 {/* Ambient top dissolution gradient */}
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black to-transparent z-10" />
@@ -2717,7 +2717,7 @@ function EcoInterviewRoom({
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4 justify-end">
-                    {lines.slice(-4).map((l, i) => {
+                    {lines.slice(-30).map((l, i) => {
                       const ecoLine = isEco(l.identity);
                       return (
                         <motion.div
