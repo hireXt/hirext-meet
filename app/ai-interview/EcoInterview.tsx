@@ -63,6 +63,8 @@ export interface EcoInterviewProps {
   candidateName?: string;
   isNameFixed?: boolean;
   resultBase?: string;
+  /** Main-app interview session id (when the room name is an iv3-prefixed room). */
+  sessionId?: string;
   interviewTitle?: string;
   companyName?: string;
   /**
@@ -157,9 +159,14 @@ function returnToOpener(reportHref: string) {
  * the feedback form for any interview not answered here. Skipping in MeeXt
  * therefore hands them back to the form they started from rather than losing it.
  */
+const DEFAULT_RESULT_BASE = 'https://hirext.in';
+
 function resultPageUrl(resultBase: string | undefined, sessionId: string) {
-  const base = (resultBase || '').replace(/\/$/, '');
-  if (!base || !sessionId) return '';
+  // Always resolve to the main app's report page: fall back to hirext.in when
+  // the join link did not carry a resultBase, so "Skip" can never dead-end on
+  // the concluded screen.
+  const base = ((resultBase || '').trim() || DEFAULT_RESULT_BASE).replace(/\/+$/, '');
+  if (!sessionId) return '';
   return `${base}/mock-interviews/result/${encodeURIComponent(sessionId)}`;
 }
 
@@ -261,6 +268,7 @@ interface EcoPreJoinProps {
       audioDeviceId?: string;
     },
     frozenFrame: string | null,
+    screenStream: MediaStream | null,
   ) => void;
 }
 
@@ -276,6 +284,25 @@ function EcoPreJoin({
   const [videoEnabled, setVideoEnabled] = React.useState(true);
   const [audioEnabled, setAudioEnabled] = React.useState(true);
   const [joining, setJoining] = React.useState(false);
+  const screenShareSupported = React.useMemo(
+    () =>
+      !isMobileBrowser() &&
+      typeof navigator !== 'undefined' &&
+      !!navigator.mediaDevices?.getDisplayMedia,
+    [],
+  );
+  const [screenStream, setScreenStream] = React.useState<MediaStream | null>(null);
+  const [screenReady, setScreenReady] = React.useState(false);
+  const [screenStarting, setScreenStarting] = React.useState(false);
+  const screenStreamRef = React.useRef<MediaStream | null>(null);
+  const screenHandedOffRef = React.useRef(false);
+  React.useEffect(() => {
+    return () => {
+      if (!screenHandedOffRef.current) {
+        screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
   // Snapshot of the last preview frame. Joining stops the preview stream so the
   // camera driver can be re-acquired for the real LiveKit tracks, which leaves
   // the <video> black for a moment. Showing the frozen frame over it keeps the
@@ -392,11 +419,48 @@ function EcoPreJoin({
   }, [startPreview]);
 
   const handleToggleCam = () => {
-    setVideoEnabled((v) => !v);
+    if (videoEnabled) {
+      toast.error('Camera is required for the interview. Use the camera dropdown to switch cameras.');
+      return;
+    }
+    setVideoEnabled(true);
   };
 
   const handleToggleMic = () => {
-    setAudioEnabled((m) => !m);
+    if (audioEnabled) {
+      toast.error('Microphone is required for the interview and cannot be turned off.');
+      return;
+    }
+    setAudioEnabled(true);
+  };
+
+  const startScreenShare = async () => {
+    if (!screenShareSupported || screenStarting) return;
+    setScreenStarting(true);
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+      const track = stream.getVideoTracks()[0];
+      if (!track) throw new Error('No screen track selected');
+      track.addEventListener('ended', () => {
+        if (screenHandedOffRef.current) return; // in-room warning handles this
+        setScreenReady(false);
+        setScreenStream(null);
+        screenStreamRef.current = null;
+        toast.error('Screen sharing stopped — screen sharing is required before joining.');
+      });
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = stream;
+      setScreenStream(stream);
+      setScreenReady(true);
+      toast.success('Screen sharing ready');
+    } catch {
+      toast.error('Screen sharing is required. Please choose a screen or window to share.');
+    } finally {
+      setScreenStarting(false);
+    }
   };
 
   const handlePlaySpeakerTone = async () => {
@@ -420,6 +484,18 @@ function EcoPreJoin({
     document.documentElement.requestFullscreen?.().catch(() => undefined);
     if (!username.trim()) {
       toast.error('Please enter your name to proceed');
+      return;
+    }
+    if (!audioEnabled) {
+      toast.error('Microphone is required for the interview.');
+      return;
+    }
+    if (!videoEnabled) {
+      toast.error('Camera is required for the interview.');
+      return;
+    }
+    if (screenShareSupported && !screenReady) {
+      toast.error('Screen sharing is required before you can start the interview.');
       return;
     }
     setJoining(true);
@@ -483,6 +559,8 @@ function EcoPreJoin({
           : false,
       });
 
+      const handoffScreen = screenShareSupported ? screenStreamRef.current : null;
+      if (handoffScreen) screenHandedOffRef.current = true;
       onJoin(
         tracks,
         username.trim(),
@@ -493,6 +571,7 @@ function EcoPreJoin({
           audioDeviceId: selectedAudioId,
         },
         poster,
+        handoffScreen,
       );
     } catch (err: any) {
       setJoining(false);
@@ -786,6 +865,42 @@ function EcoPreJoin({
                   </div>
                 </div>
 
+                {/* Screen sharing — mandatory on supported devices */}
+                <div>
+                  <label className="flex items-center justify-between text-[11px] text-white/60 mb-1.5">
+                    <span className="flex items-center gap-1.5">
+                      <ScreenShareIcon size={13} className="text-white/40" />
+                      <span>Screen sharing</span>
+                    </span>
+                    <span className={`text-[10px] ${screenShareSupported ? (screenReady ? 'text-emerald-300' : 'text-amber-300') : 'text-white/40'}`}>
+                      {screenShareSupported ? (screenReady ? 'Ready' : 'Required') : 'Not supported — skipped'}
+                    </span>
+                  </label>
+                  {screenShareSupported ? (
+                    <button
+                      type="button"
+                      onClick={() => void startScreenShare()}
+                      disabled={screenStarting || joining}
+                      className={`flex h-10 w-full items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer ${
+                        screenReady
+                          ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/15'
+                          : 'border-amber-400/30 bg-amber-400/10 text-amber-100 hover:bg-amber-400/15'
+                      }`}
+                    >
+                      <ScreenShareIcon size={14} />
+                      {screenStarting
+                        ? 'Opening screen picker…'
+                        : screenReady
+                          ? 'Screen sharing ready — change screen'
+                          : 'Share screen to continue'}
+                    </button>
+                  ) : (
+                    <p className="text-[10.5px] leading-relaxed text-white/40">
+                      This device does not support screen sharing, so it is skipped.
+                    </p>
+                  )}
+                </div>
+
                 {/* Recording notice — set the expectation before they join.
                     Phones genuinely cannot record (no desktop-class canvas and
                     no upload headroom for the length of an interview), so say it
@@ -824,7 +939,7 @@ function EcoPreJoin({
                 {/* Join Interview Button */}
                 <button
                   type="submit"
-                  disabled={joining}
+                  disabled={joining || !audioEnabled || !videoEnabled || (screenShareSupported && !screenReady)}
                   className="mt-2 h-11 w-full rounded-xl bg-white hover:bg-neutral-100 text-neutral-950 font-semibold text-sm transition-all active:scale-[0.99] shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   {joining ? (
@@ -885,18 +1000,23 @@ function EcoInterviewRoom({
   interviewTitle = 'AI Technical Assessment',
   companyName = 'HireXt',
   resultBase,
+  sessionId,
   previewTracks,
   userChoices,
   onReady,
   posterUrl,
   recordToken,
+  initialScreenStream,
 }: {
   candidateName: string;
   interviewTitle?: string;
   companyName?: string;
   resultBase?: string;
+  sessionId?: string;
   /** Server-minted token that switches the candidate-side recorder on. */
   recordToken?: string;
+  /** Screen share captured in the green room (mandatory on supported devices). */
+  initialScreenStream?: MediaStream | null;
   previewTracks: Awaited<ReturnType<typeof createLocalTracks>>;
   userChoices: {
     videoEnabled: boolean;
@@ -1053,6 +1173,25 @@ function EcoInterviewRoom({
           }
         }
 
+        // Publish the screen share captured before joining (mandatory on
+        // desktop). If publish fails the in-room warning banner surfaces it.
+        const preScreenTrack = initialScreenStream?.getVideoTracks?.()[0];
+        if (preScreenTrack && preScreenTrack.readyState === 'live') {
+          try {
+            const alreadyShared = room.localParticipant.getTrackPublication(
+              Track.Source.ScreenShare,
+            );
+            if (!alreadyShared) {
+              const lkScreen = new LocalVideoTrack(preScreenTrack, undefined, true);
+              await room.localParticipant.publishTrack(lkScreen, {
+                source: Track.Source.ScreenShare,
+              });
+            }
+          } catch (err) {
+            console.warn('Could not publish pre-acquired screen share:', err);
+          }
+        }
+
         // Heal publication states to match pre-join choices
         const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
         if (camPub?.track) {
@@ -1117,7 +1256,7 @@ function EcoInterviewRoom({
         console.warn('Track publication / healing error', e);
       }
     })();
-  }, [connection, previewTracks, room, userChoices]);
+  }, [connection, previewTracks, room, userChoices, initialScreenStream]);
 
   const [seconds, setSeconds] = React.useState(0);
   // Mirror of `seconds` for effects that must not re-run on every tick (the
@@ -1225,17 +1364,60 @@ function EcoInterviewRoom({
   // Desktop only — the green room tells phone candidates up front that they can
   // still interview, just without a recording.
   const recordingEnabled = !!recordToken && !isMobileDevice;
+  // Prefer the main-app session id passed by the API; fall back to the room
+  // name (legacy flow where room == sessionId).
+  const reportSessionId = sessionId || room.name;
   const recorder = useInterviewRecorder({
     enabled: recordingEnabled,
     armed: connection === ConnectionState.Connected,
     ending: ended,
     room,
-    sessionId: room.name,
+    // The recording sink + recordToken are scoped to the main-app session id;
+    // for interview-3.0 the LiveKit room name is `iv3-iv3_...`, not that id.
+    sessionId: reportSessionId,
     recordToken,
     apiBase: (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, ''),
     interviewerName: 'Monica',
     candidateName: candidateName || 'You',
   });
+  // ── Mandatory device warnings during the interview ─────────────────────────
+  const screenShareRequired = !isMobileDevice;
+  const [screenShareEverOn, setScreenShareEverOn] = React.useState(false);
+  React.useEffect(() => {
+    if (localScreenShare) setScreenShareEverOn(true);
+  }, [localScreenShare]);
+  const inJoinGrace = seconds < 3;
+  const ruleWarnings: string[] = [];
+  if (connection === ConnectionState.Connected && !ended && !inJoinGrace) {
+    if (!isLocalMicLive) {
+      ruleWarnings.push(
+        'Microphone is OFF — turn it back on. Microphone must stay ON during the interview.',
+      );
+    }
+    if (!isLocalVideoLive) {
+      ruleWarnings.push(
+        'Camera is OFF — turn it back on. Camera must stay ON during the interview.',
+      );
+    }
+    if (
+      screenShareRequired &&
+      !localScreenShare &&
+      (screenShareEverOn || seconds > 8)
+    ) {
+      ruleWarnings.push(
+        'Screen sharing is OFF — share your screen again. Screen sharing must stay ON during the interview.',
+      );
+    }
+  }
+  const ruleWarningKey = ruleWarnings.join('|');
+  const lastRuleWarningRef = React.useRef('');
+  React.useEffect(() => {
+    if (ruleWarnings.length > 0 && ruleWarningKey !== lastRuleWarningRef.current) {
+      toast.error(ruleWarnings[ruleWarnings.length - 1], { id: 'interview-device-warning' });
+    }
+    lastRuleWarningRef.current = ruleWarningKey;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ruleWarningKey]);
   // Set while we are (or just were) opening the screen-share picker: the picker
   // closes fullscreen as a side effect, and this tells the fullscreenchange
   // handler that the drop was not the candidate choosing to leave, so it is
@@ -2252,20 +2434,20 @@ function EcoInterviewRoom({
                                 setFbError('Please add a short suggestion.');
                                 return;
                               }
-                              const sessionId = room.name;
+                              const feedbackSessionId = reportSessionId;
                               const apiBase = (process.env.NEXT_PUBLIC_API_URL || '').replace(
                                 /\/$/,
                                 '',
                               );
-                              const reportHref = resultPageUrl(resultBase, sessionId);
-                              if (!sessionId || !apiBase || !reportHref) {
+                              const reportHref = resultPageUrl(resultBase, feedbackSessionId);
+                              if (!feedbackSessionId || !apiBase || !reportHref) {
                                 setFbError('Feedback is unavailable right now.');
                                 return;
                               }
                               setFbSubmitting(true);
                               try {
                                 const res = await fetch(
-                                  `${apiBase}/api/interview/session/${encodeURIComponent(sessionId)}/feedback`,
+                                  `${apiBase}/api/interview/session/${encodeURIComponent(feedbackSessionId)}/feedback`,
                                   {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' },
@@ -2305,7 +2487,7 @@ function EcoInterviewRoom({
                               // would be saved as if the candidate had answered.
                               // Hand them back to the web client's result page,
                               // where the same form is waiting for them.
-                              const href = resultPageUrl(resultBase, room.name);
+                              const href = resultPageUrl(resultBase, reportSessionId);
                               if (href) returnToOpener(href);
                               else setFeedbackView('done');
                             }}
@@ -2326,9 +2508,9 @@ function EcoInterviewRoom({
                         <button
                           type="button"
                           onClick={() => {
-                            const href = resultPageUrl(resultBase, room.name);
+                            const href = resultPageUrl(resultBase, reportSessionId);
                             if (href) returnToOpener(href);
-                            else if (typeof window !== 'undefined') window.close();
+                            else if (typeof window !== 'undefined') window.location.href = DEFAULT_RESULT_BASE;
                           }}
                           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#20C8F5] via-[#245BFF] to-[#F34BB5] px-6 text-sm font-bold text-white shadow-[0_0_28px_rgba(32,200,245,0.35)] transition-all hover:shadow-[0_0_40px_rgba(32,200,245,0.55)] active:scale-[0.98] cursor-pointer"
                         >
@@ -2360,6 +2542,29 @@ function EcoInterviewRoom({
   return (
     <div className="relative isolate flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-eco-fg antialiased select-none">
       <BackgroundBeams />
+
+      {/* ── Mandatory device warning (mic / camera / screen share off) ── */}
+      <AnimatePresence>
+        {ruleWarnings.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            role="alert"
+            className="fixed left-1/2 top-16 z-[80] w-[min(92vw,560px)] -translate-x-1/2 rounded-2xl border border-rose-400/40 bg-rose-950/90 px-4 py-3 text-left shadow-2xl backdrop-blur-md"
+          >
+            <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-rose-200">
+              <WarningIcon size={14} />
+              Interview rule warning
+            </p>
+            <ul className="mt-1.5 space-y-1 text-[12px] font-medium leading-snug text-rose-50">
+              {ruleWarnings.map((w) => (
+                <li key={w}>• {w}</li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── Fullscreen detection ──
           The interview opens fullscreen on join. If fullscreen is dropped (the
@@ -3594,6 +3799,7 @@ export function EcoInterview(props: EcoInterviewProps) {
     audioDeviceId?: string;
   }>({ videoEnabled: true, audioEnabled: true });
   const [resolvedUsername, setResolvedUsername] = React.useState<string>(props.candidateName || '');
+  const [screenStream, setScreenStream] = React.useState<MediaStream | null>(null);
 
   // Cross-fade the green room into the interview.
   //
@@ -3661,10 +3867,12 @@ export function EcoInterview(props: EcoInterviewProps) {
               interviewTitle={props.interviewTitle}
               companyName={props.companyName}
               resultBase={props.resultBase}
+              sessionId={props.sessionId}
               previewTracks={preAcquiredTracks}
               userChoices={userChoices}
               posterUrl={poster}
               recordToken={props.recordToken}
+              initialScreenStream={screenStream}
               onReady={() => setPhase('live')}
             />
           </LiveKitRoom>
@@ -3685,11 +3893,12 @@ export function EcoInterview(props: EcoInterviewProps) {
                 interviewTitle={props.interviewTitle || 'Assessment'}
                 companyName={props.companyName || 'HireXt'}
                 recordingAvailable={recordingAvailable}
-                onJoin={(tracks, name, choices, frozen) => {
+                onJoin={(tracks, name, choices, frozen, capturedScreen) => {
                   setResolvedUsername(name);
                   setUserChoices(choices);
                   setPoster(frozen ?? null);
                   setPreAcquiredTracks(tracks);
+                  setScreenStream(capturedScreen ?? null);
                   setPhase('handoff');
                 }}
               />
