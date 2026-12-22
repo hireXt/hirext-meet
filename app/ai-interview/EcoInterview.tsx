@@ -74,6 +74,18 @@ export interface EcoInterviewProps {
 }
 
 const ECO_IDENTITY = 'eco-avatar';
+
+// Legacy prompt templates told the model to append a literal [INTERVIEW_END]
+// marker. Interview-3.0 ends via the end_interview tool, so never show/store
+// that marker in the live transcript.
+const stripInterviewControlMarkers = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/\[\s*(?:INTERVIEW[_\s-]*END|END[_\s-]*INTERVIEW)\s*\]/gi, ' ')
+    .replace(/<\s*\/?\s*(?:INTERVIEW[_\s-]*END|END[_\s-]*INTERVIEW)\s*\/?\s*>/gi, ' ')
+    .replace(/\b(?:INTERVIEW_END|END_INTERVIEW)\b/gi, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([,.!?])/g, '$1')
+    .trim();
 // How long a candidate's client waits for LiveKit to recover after a transient
 // drop (having already seen a reconnect attempt) before showing the concluded
 // screen. Long enough to ride out a Wi-Fi handover, short enough not to strand
@@ -912,8 +924,8 @@ function EcoPreJoin({
                     {recordingAvailable ? (
                       <>
                         This interview is{' '}
-                        <strong className="font-semibold text-white">recorded</strong> for review. A
-                        copy is saved to your device the moment you finish.
+                        <strong className="font-semibold text-white">recorded</strong> on the server
+                        for review. Your recording will be available with your report.
                       </>
                     ) : (
                       <>
@@ -1837,7 +1849,7 @@ function EcoInterviewRoom({
     : (transcriptions as any[])
         .map((t, idx) => ({
           id: String(t?.id || `real-${idx}`),
-          text: String(t?.text ?? '').trim(),
+          text: stripInterviewControlMarkers(t?.text),
           identity: String(t?.participantInfo?.identity ?? t?.participantIdentity ?? ''),
         }))
         .filter((l) => l.text);
@@ -1962,13 +1974,14 @@ function EcoInterviewRoom({
             text?: string;
             seq?: number;
           };
-          if (m?.type === 'transcript' && typeof m.text === 'string' && m.text.trim()) {
+          const text = stripInterviewControlMarkers(m?.text);
+          if (m?.type === 'transcript' && text) {
             setBridgeLines((prev) =>
               [
                 ...prev,
                 {
                   id: String(m.seq ?? `${Date.now()}-${prev.length}`),
-                  text: m.text!.trim(),
+                  text,
                   identity: m.role === 'assistant' ? ECO_IDENTITY : 'candidate',
                 },
               ],
@@ -3795,13 +3808,9 @@ export function EcoInterview(props: EcoInterviewProps) {
     return () => clearTimeout(t);
   }, [phase]);
 
-  // Recording availability for the green-room notice: a phone can still join,
-  // it just cannot be recorded, and the server only mints a token when
-  // candidate-side recording is enabled.
-  const recordingAvailable = React.useMemo(
-    () => !!props.recordToken && !isMobileBrowser(),
-    [props.recordToken],
-  );
+  // Recording is now done server-side (LiveKit RoomComposite Egress) for every
+  // device, so the green-room notice can always say the interview is recorded.
+  const recordingAvailable = true;
 
   return (
     // LayoutGroup so the candidate video is a SHARED element: the same
