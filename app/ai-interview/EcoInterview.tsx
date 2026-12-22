@@ -5,7 +5,6 @@ import {
   LiveKitRoom,
   RoomAudioRenderer,
   useConnectionState,
-  useIsSpeaking,
   useLocalParticipant,
   useMultibandTrackVolume,
   useParticipants,
@@ -28,7 +27,6 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { BackgroundBeams } from '@/components/ui/background-beams';
 import { WavyBackground } from '@/components/ui/wavy-background';
-import { TextGenerateEffect } from '@/components/ui/text-generate-effect';
 import { playSpeakerTestSound } from '@/lib/audioTest';
 import { LiveKitVoiceNoiseProcessor } from '@/lib/audioNoiseFilter';
 import { BrandLogo } from '@/lib/ailink/BrandLogo';
@@ -74,15 +72,6 @@ export interface EcoInterviewProps {
    */
   recordToken?: string;
 }
-
-/**
- * Rough spoken length of a line, used to pace the transcript typing against the
- * voice instead of a fixed rate. 150wpm is a normal interview pace, so the text
- * and the audio finish at roughly the same moment instead of drifting apart on
- * long lines.
- */
-const estimateSpeechMs = (text: string): number =>
-  Math.max(900, (text.length / ((150 / 60) * 5)) * 1000);
 
 const ECO_IDENTITY = 'eco-avatar';
 // How long a candidate's client waits for LiveKit to recover after a transient
@@ -1855,31 +1844,6 @@ function EcoInterviewRoom({
 
   const isEco = (id: string) => id === ECO_IDENTITY || id.startsWith('agent') || id === 'eco';
 
-  // VAD barge-in. `energy` above is measured from the AGENT's audio, so it tells us
-  // when Monica talks, not when the candidate does — it cannot detect an
-  // interruption. useIsSpeaking on the local participant is the server-side VAD,
-  // and a rising edge means the listener has started talking over the line in
-  // progress. That line's audio stops, so its typing has to stop with it.
-  const localSpeaking = useIsSpeaking(localParticipant);
-  const [bargeInLineIds, setBargeInLineIds] = React.useState<ReadonlySet<string>>(new Set());
-  const wasLocalSpeakingRef = React.useRef(false);
-  const latestEcoLineIdRef = React.useRef<string | null>(null);
-  latestEcoLineIdRef.current = [...lines].reverse().find((l) => isEco(l.identity))?.id ?? null;
-
-  React.useEffect(() => {
-    const rising = localSpeaking && !wasLocalSpeakingRef.current;
-    wasLocalSpeakingRef.current = localSpeaking;
-    if (!rising) return;
-    const target = latestEcoLineIdRef.current;
-    if (!target) return;
-    setBargeInLineIds((prev) => {
-      if (prev.has(target)) return prev;
-      const next = new Set(prev);
-      next.add(target);
-      return next;
-    });
-  }, [localSpeaking]);
-
   // Auto-scroll transcript container
   React.useEffect(() => {
     if (autoScroll && transcriptEndRef.current) {
@@ -2007,7 +1971,7 @@ function EcoInterviewRoom({
                   text: m.text!.trim(),
                   identity: m.role === 'assistant' ? ECO_IDENTITY : 'candidate',
                 },
-              ].slice(-40),
+              ],
             );
           }
         } catch {
@@ -2916,13 +2880,13 @@ function EcoInterviewRoom({
                     </div>
                     <p className="text-sm text-white/50 max-w-md leading-relaxed">
                       {agentReady
-                        ? 'As you and Monica speak, the live dialogue will flow here dynamically with real-time recognition.'
+                        ? 'As you and Monica speak, each turn will appear here as a transcript once it is processed.'
                         : 'Hang tight while Monica connects — your camera and microphone are already live.'}
                     </p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4 justify-end">
-                    {lines.slice(-30).map((l, i) => {
+                    {lines.map((l, i) => {
                       const ecoLine = isEco(l.identity);
                       return (
                         <motion.div
@@ -2946,21 +2910,14 @@ function EcoInterviewRoom({
                               {ecoLine ? 'Monica' : `${candidateName} (You)`}
                             </span>
 
-                            {/* Spoken dialogue text using Aceternity TextGenerateEffect */}
+                            {/* Full transcript line — appears complete when the turn is processed.
+                                The audio plays independently; no fake word-by-word pacing. */}
                             <div
                               className={`text-base sm:text-lg lg:text-xl font-semibold leading-relaxed tracking-tight ${
                                 ecoLine ? 'text-white text-left' : 'text-[#53E0EC] text-right'
                               }`}
                             >
-                              <TextGenerateEffect
-                                words={l.text}
-                                typingSpeed={10}
-                                // Only the agent is paced to a spoken length; the
-                                // candidate's own words have no audio to match.
-                                durationMs={ecoLine ? estimateSpeechMs(l.text) : undefined}
-                                interrupted={ecoLine && bargeInLineIds.has(l.id)}
-                                className={`font-semibold ${ecoLine ? 'text-white text-left' : 'text-[#53E0EC] text-right'}`}
-                              />
+                              <span className="whitespace-pre-wrap">{l.text}</span>
                             </div>
                           </div>
                         </motion.div>
